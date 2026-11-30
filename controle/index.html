@@ -696,9 +696,10 @@ details.sy-d>summary small{font-weight:400;color:var(--soft);font-size:.8rem;dis
 
 <script>
 /* ================= Configuração ================= */
-const SUPABASE_URL = "https://avbmtrvxieetoptmzere.supabase.co";
-const SUPABASE_KEY = "sb_publishable_Ohqe8a6rhGEwOImU302jjw_69V8kcJ7"; // chave pública; o acesso é protegido por RLS
-const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
+const SUPABASE_URL = "https://obnrddlgftdxilvteuks.supabase.co";
+const SUPABASE_KEY = "sb_publishable_cXoEUXsrUgD8xZLT626bpg_RDG_GU9U"; // chave pública; o acesso é protegido por RLS
+const SUPABASE_SCHEMA = "renata"; // área do portal dentro do banco (separada dos outros sistemas)
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { db: { schema: SUPABASE_SCHEMA }, auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
 
 const LOCAIS = ["OA Palmas","OA Paraíso","ICOG Palmas","ICOG Porto","OPUS"];
 const CONVENIOS = ["SERVIR","CASSI","CAIXA"];          // + "Outros" (texto livre)

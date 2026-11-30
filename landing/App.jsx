@@ -31,8 +31,8 @@ const WA_URL = `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(
 const INSTAGRAM = "https://www.instagram.com/dra.renatabertazzi/";
 
 /* Recados e dúvidas: chegam ao portal /controle (Supabase). A chave publicável só permite ENVIAR. */
-const SUPABASE_URL = "https://avbmtrvxieetoptmzere.supabase.co";
-const SUPABASE_KEY = "sb_publishable_Ohqe8a6rhGEwOImU302jjw_69V8kcJ7";
+const SUPABASE_URL = "https://obnrddlgftdxilvteuks.supabase.co";
+const SUPABASE_KEY = "sb_publishable_cXoEUXsrUgD8xZLT626bpg_RDG_GU9U";
 
 const BLUE = "#004AAD";
 
@@ -597,7 +597,7 @@ function Messages() {
     try {
       const r = await fetch(`${SUPABASE_URL}/rest/v1/recados_site`, {
         method: "POST",
-        headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}`, "Content-Type": "application/json", Prefer: "return=minimal" },
+        headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}`, "Content-Type": "application/json", "Content-Profile": "renata", Prefer: "return=minimal" },
         body: JSON.stringify({ tipo, nome: f.nome.trim(), cidade: f.cidade.trim() || null, contato: f.contato.trim() || null, mensagem: f.mensagem.trim(), autoriza_publicar: f.publicar, consentimento: true }),
       });
       if (!r.ok) throw new Error(String(r.status));

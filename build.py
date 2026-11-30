@@ -19,8 +19,8 @@ BOOK_VIA = "WhatsApp" if WHATSAPP else "Instagram"
 BYSLUG = {p["slug"]: p for p in PAGES}
 
 # Banco do portal /controle (Supabase). A chave publicável só permite ENVIAR recados (ver controle/sql/recados_site.sql).
-SUPABASE_URL = "https://avbmtrvxieetoptmzere.supabase.co"
-SUPABASE_KEY = "sb_publishable_Ohqe8a6rhGEwOImU302jjw_69V8kcJ7"
+SUPABASE_URL = "https://obnrddlgftdxilvteuks.supabase.co"
+SUPABASE_KEY = "sb_publishable_cXoEUXsrUgD8xZLT626bpg_RDG_GU9U"
 
 # Agenda semanal da Dra. Renata (aparece em "Onde atendo"). Atualize aqui se mudar.
 AGENDA = [
@@ -422,7 +422,7 @@ FALE = f"""<section class="band sand" id="fale-com-a-dra">
     if(d.mensagem.length<5){{ msg.textContent='Escreva a sua mensagem.'; f.mensagem.focus(); return; }}
     if(!d.consentimento){{ msg.textContent='Para enviar, marque a autorização de uso dos dados.'; return; }}
     btn.disabled=true; btn.textContent='Enviando…';
-    fetch('{SUPABASE_URL}/rest/v1/recados_site',{{method:'POST',headers:{{'apikey':'{SUPABASE_KEY}','Authorization':'Bearer {SUPABASE_KEY}','Content-Type':'application/json','Prefer':'return=minimal'}},body:JSON.stringify(d)}})
+    fetch('{SUPABASE_URL}/rest/v1/recados_site',{{method:'POST',headers:{{'apikey':'{SUPABASE_KEY}','Authorization':'Bearer {SUPABASE_KEY}','Content-Type':'application/json','Content-Profile':'renata','Prefer':'return=minimal'}},body:JSON.stringify(d)}})
       .then(function(r){{ if(!r.ok) throw r; f.reset(); f.dispatchEvent(new Event('change')); msg.className='fale-msg ok';
         msg.textContent=d.tipo==='duvida'?'Obrigada! Sua dúvida chegou para a Dra. Renata.'+(d.contato?' A equipe pode responder pelo WhatsApp.':''):'Obrigada pelo carinho! Seu recado chegou para a Dra. Renata.'; }})
       .catch(function(){{ msg.className='fale-msg erro'; msg.innerHTML='Não conseguimos enviar agora. <a href="'+wa(d)+'" target="_blank" rel="noopener">Envie pelo WhatsApp</a>, a mensagem já vai escrita.'; }})

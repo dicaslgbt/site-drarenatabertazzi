@@ -9,7 +9,7 @@ Rodar na aba do EyecareBI (logada). Processa até `LIM` pacientes por rodada; o 
 ```js
 window.__cid={ok:0,erro:0,feito:false};(async()=>{
 const CHAVE=CHAVE_CID, LIM=400;
-const SB='https://avbmtrvxieetoptmzere.supabase.co/rest/v1/rpc/', HSB={apikey:'sb_publishable_Ohqe8a6rhGEwOImU302jjw_69V8kcJ7','Content-Type':'application/json'};
+const SB='https://obnrddlgftdxilvteuks.supabase.co/rest/v1/rpc/', HSB={apikey:'sb_publishable_cXoEUXsrUgD8xZLT626bpg_RDG_GU9U','Content-Type':'application/json','Content-Profile':'renata'};
 const tok=localStorage.access_token.replace(/^"|"$/g,''), API='https://eyecarebi.prod.eyecarehealth.com.br/api/';
 const OA='b930bcfb-f011-4475-b589-f07a57ba805b', PSO='019fb804-5b1a-726d-a2f0-9490eafb06f1', OPUS='a2f34a89-2ea8-4b67-aebc-74f8aa6d5683';
 const ids=u=>/opus/i.test(u||'')?[OPUS,OPUS]:/para[ií]so/i.test(u||'')?[OA,PSO]:[OA,OA];
