@@ -2049,7 +2049,7 @@ function ultimaSync(origem){ return fmtSync(ultimaSyncObj([origem])); }
 // Sincronizar: primeiro a situação de cada fonte (em dia / atrasado); "atualizar agora" fica recolhido.
 function folhaSync(){
   // em dia = sincronizou nas últimas 30 h (a rotina roda de seg a sex por volta das 14h; na segunda, aceita a de sexta)
-  const sit=s=>{ if(!s) return ["","ainda não chegou"]; const h=(Date.now()-new Date(s.em))/36e5, lim=[0,1].includes(new Date().getDay())?78:30; return h<=lim?["ok","em dia"]:["atras","atrasado"]; };
+  const sit=s=>{ if(!s) return ["","ainda não chegou"]; const h=(Date.now()-new Date(s.em))/36e5, lim=[6,0,1].includes(new Date().getDay())?78:30; return h<=lim?["ok","em dia"]:["atras","atrasado"]; };
   const eye=ultimaSyncObj(["eyecare"]), ami=ultimaSyncObj(["amigo"]), pla=ultimaSyncObj(["drive","planilhas"]);
   const fonte=(nome,onde,s,semReg)=>{ const [c,t]=sit(s); return `<div class="sy-f"><span class="sy-dot ${s?c:(semReg?"ok":"")}" aria-hidden="true"></span><div><b>${nome}</b><small>${onde}</small></div><div class="sy-q"><strong>${s?fmtSync(s):(semReg||"nunca")}</strong>${s?t:""}</div></div>`; };
   abrir(`<header><div><h2>Sincronizar</h2></div><button class="close" data-close aria-label="Fechar">×</button></header>
