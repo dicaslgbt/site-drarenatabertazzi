@@ -941,7 +941,7 @@ function aniversariantes(dias){
     const em=diff(prox,hj); if(em<=dias) out.push({c,em,idade:prox.getFullYear()-y,dia:iso(prox)}); }
   return out.sort((a,b)=>a.em-b.em||a.c.nome.localeCompare(b.c.nome,"pt-BR"));
 }
-function linkMsg(c,tipo){ const t=telIntl(c.tel); if(!t) return null; return `https://api.whatsapp.com/send?phone=${t}&text=${encodeURIComponent(nvTratTexto(msgDe(tipo),c.nome))}`; }
+function linkMsg(c,tipo){ const t=telIntl(c.tel); if(!t) return null; return `https://api.whatsapp.com/send?phone=${t}&text=${encodeURIComponent(nvAssina(nvTratTexto(msgDe(tipo),c.nome)))}`; }
 async function marcaPref(k,campos){ const row=Object.assign({paciente_id:k,atualizado_em:new Date().toISOString()},campos);
   const {error}=await sb.from("contatos_prefs").upsert(row); if(error){ toast("Não foi possível salvar: "+error.message); return false; }
   S.cprefs=S.cprefs||{}; S.cprefs[k]=Object.assign({},S.cprefs[k],row); return true; }
@@ -953,7 +953,7 @@ const _pega=u=>fetch(u).then(r=>{ if(!r.ok||!/image/.test(r.headers.get("content
 let _cartaoBlob=null; const cartaoBlob=()=>_cartaoBlob||(_cartaoBlob=_pega(CARTAO_ANIV).catch(()=>_pega(CARTAO_ANIV_ALT)).then(b=>b.type==="image/png"?b:new Blob([b],{type:"image/png"})));
 function enviarParabens(k,tx){
   const c=listaContatos().find(x=>x.k===k); const tel=c&&telIntl(c.tel); if(!tel){ toast("Paciente sem telefone"); return; }
-  const texto=tx||nvTratTexto(msgDe("aniversario"),c.nome);
+  const texto=tx||nvAssina(nvTratTexto(msgDe("aniversario"),c.nome));
   const marcar=()=>marcaPref(k,{aniv_ano:anoAtual()}).then(()=>setTimeout(render,300));
   const celular=/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
   if(celular && navigator.share){
@@ -1005,7 +1005,7 @@ function telaContatos(){
   const pNatal=`<div class="panel" style="margin-top:14px"><div class="panel-h"><h3>🎄 Mensagem de Natal</h3><button class="linkbtn" data-act="ct-msg" data-tipo="natal">Editar mensagem →</button></div>
     <div class="seg"><button data-natloc="" aria-pressed="${!nl}">Todas as clínicas</button>${LOCAIS.map(l=>`<button data-natloc="${esc(l)}" aria-pressed="${nl===l}">${esc(l)}</button>`).join("")}</div>
     <p class="sub">${natal.length} pacientes com telefone · ${natal.length-falta.length} já receberam em ${ano} · <b>${falta.length} a enviar</b></p>
-    ${falta.length?`<p class="sub" style="margin:8px 0 4px"><b>Prévia</b> com o tratamento de ${esc(nomeCurto(falta[0].nome))}</p><div class="nv-fundo">${nvBalao(nvTratTexto(msgDe("natal"),falta[0].nome))}</div>`:""}
+    ${falta.length?`<p class="sub" style="margin:8px 0 4px"><b>Prévia</b> com o tratamento de ${esc(nomeCurto(falta[0].nome))}</p><div class="nv-fundo">${nvBalao(nvAssina(nvTratTexto(msgDe("natal"),falta[0].nome)))}</div>`:""}
     ${S.natalAberto?`<div style="max-height:420px;overflow:auto;margin-top:8px">${falta.slice(0,300).map(c=>`<div class="tk-row"><div class="inj-nome"><b>${esc(nomeTitulo(c.nome))}</b><small>${esc(c.local||"—")}</small></div><div class="inj-acts"><a class="btn small okb" href="${linkMsg(c,"natal")}" target="_blank" rel="noopener" data-ctmsg="natal" data-k="${esc(c.k)}">🎄 Enviar</a></div></div>`).join("")}${falta.length>300?`<p class="sub">Mostrando os primeiros 300.</p>`:""}</div>`
       :`<button class="btn small ghost" data-act="ct-natal-abrir" style="margin-top:8px">Mostrar lista para envio</button>`}
     <p class="sub" style="margin-top:8px">Para muitos envios de uma vez, use uma <b>lista de transmissão</b> no WhatsApp Business (a mensagem só chega para quem tem o número da clínica salvo) e cole o texto. <button class="linkbtn" data-act="ct-copiar" data-tipo="natal">Copiar texto</button></p></div>`;
@@ -1064,7 +1064,7 @@ async function exportarVcf(){
 }
 function folhaMsgContato(tipo){
   const tit={aniversario:"Mensagem de aniversário",natal:"Mensagem de Natal"}[tipo]; const atual=S.modelos.find(m=>m.tipo===tipo);
-  abrir(`<header><div><h2>${tit}</h2><div class="sub">{nome} sai com Sr. ou Sra. na frente, e "você" vira "o senhor" ou "a senhora"</div></div><button class="close" data-close aria-label="Fechar">×</button></header>
+  abrir(`<header><div><h2>${tit}</h2><div class="sub">{nome} sai com Sr. ou Sra. na frente, e "você" vira "o senhor" ou "a senhora". A assinatura da Dra. entra sozinha no fim</div></div><button class="close" data-close aria-label="Fechar">×</button></header>
     <form id="fct" class="form"><label>Texto<textarea id="ctTxt" rows="6">${esc(msgDe(tipo))}</textarea></label><button class="btn" type="submit">Salvar</button></form>`);
   $("#fct").addEventListener("submit",async e=>{ e.preventDefault(); const texto=$("#ctTxt").value.trim(); if(!texto) return;
     const q = atual ? sb.from("modelos").update({texto}).eq("id",atual.id) : sb.from("modelos").insert({tipo,nome:tit,para:"todos",texto});
@@ -1082,7 +1082,7 @@ document.addEventListener("click",async e=>{
   if(a==="ct-natal-abrir"){ S.natalAberto=true; render(); return; }
   if(a==="ct-vcf") return exportarVcf();
   if(a==="ct-cartao"){ cartaoBlob().then(b=>{ const x=document.createElement("a"); x.href=URL.createObjectURL(b); x.download="feliz-aniversario.png"; document.body.appendChild(x); x.click(); x.remove(); }).catch(()=>toast("Não consegui carregar o cartão")); return; }
-  if(a==="ct-copiar"){ const tx=msgDe(t.dataset.tipo).replace(/\{nome\}/g,"").replace(/Olá, !/,"Olá!"); (navigator.clipboard?navigator.clipboard.writeText(tx):Promise.reject()).then(()=>toast("Texto copiado")).catch(()=>prompt("Copie o texto:",tx)); return; }
+  if(a==="ct-copiar"){ const tx=nvAssina(msgDe(t.dataset.tipo).replace(/\{nome\}/g,"").replace(/Olá, !/,"Olá!")); (navigator.clipboard?navigator.clipboard.writeText(tx):Promise.reject()).then(()=>toast("Texto copiado")).catch(()=>prompt("Copie o texto:",tx)); return; }
 },true);
 document.addEventListener("change",e=>{
   if(e.target.id==="xLoc"){ S.expLoc=e.target.value; render(); } else if(e.target.id==="xProc"){ S.expProc=e.target.value; render(); } else if(e.target.id==="xNovos"){ S.expNovos=e.target.checked; render(); }
@@ -1338,7 +1338,7 @@ function conteudosAquec(c){
   const sug=AQ_PADRAO.filter(x=>x.p(c)); const resto=AQ_PADRAO.filter(x=>!x.p(c));
   return [...proprios,...sug,...resto.map(x=>({...x,outro:true}))];
 }
-function textoAquec(c,x){ const p=pacOf(c); const t=nvTratTexto(x.texto||AQ_MSG,p.nome).replace(/\{tema\}/g,x.tema||x.nome).replace(/\{link\}/g,x.link||"").replace(/\{procedimento\}/g,c.procedimento||TIPO_LABEL[c.tipo]); return x.link&&!t.includes(x.link)?t+"\n"+x.link:t; }
+function textoAquec(c,x){ const p=pacOf(c); const t=nvTratTexto(x.texto||AQ_MSG,p.nome).replace(/\{tema\}/g,x.tema||x.nome).replace(/\{link\}/g,x.link||"").replace(/\{procedimento\}/g,c.procedimento||TIPO_LABEL[c.tipo]); return nvAssina(x.link&&!t.includes(x.link)?t+"\n"+x.link:t); }
 function folhaAquecer(c){
   const p=pacOf(c), hist=aquecDe(c).slice().reverse(), enviados=new Set(aquecDe(c).map(a=>a.conteudo));
   const lista=conteudosAquec(c); const tel=telIntl(p.telefone);
@@ -1676,7 +1676,7 @@ function folhaWhats(key){
     <button class="btn ghost" type="button" id="wSo">Só marcar como enviado</button>
   </form>`);
   const monta=()=>{ const m=S.modelos.find(z=>z.id===$("#wMsg").value), v=S.modelos.find(z=>z.id===$("#wVid").value);
-    $("#wTxt").value=[m?preencher(m.texto,x):"", v?`${preencher(v.texto,x)}${v.texto?"\n":""}${v.link||""}`.trim():""].filter(Boolean).join("\n\n"); $("#wTxt").dispatchEvent(new Event("input")); };
+    $("#wTxt").value=nvAssina([m?preencher(m.texto,x):"", v?`${preencher(v.texto,x)}${v.texto?"\n":""}${v.link||""}`.trim():""].filter(Boolean).join("\n\n")); $("#wTxt").dispatchEvent(new Event("input")); };
   $("#wMsg").addEventListener("change",monta); $("#wVid").addEventListener("change",monta);
   { const sug=sugMsg(x); if(sug){ $("#wMsg").value=sug.id; monta(); } }
   nvPrevia("#wTxt",p.nome);
@@ -1687,7 +1687,7 @@ function folhaWhats(key){
 function folhaModelos(){
   const PARA={todos:"Todos",cirurgia:"Cirurgia",injecao:"Injeção",laser:"Laser"};
   const item=m=>`<div class="tk-row"><div class="inj-nome"><b>${m.tipo==="video"?"🎬 ":"💬 "}${esc(m.nome)}</b><small>${PARA[m.para]||m.para}${m.link?" · "+esc(m.link):""}</small>${m.texto?`<small>${esc(m.texto).slice(0,140)}${m.texto.length>140?"…":""}</small>`:""}</div><div class="inj-acts"><button class="btn small ghost" data-act="mod-del" data-mid="${m.id}">Excluir</button></div></div>`;
-  abrir(`<header><div><h2>Modelos de WhatsApp</h2><div class="sub">Use {nome}, {procedimento}, {olho} e {data}. O nome sai com Sr. ou Sra. na frente</div></div><button class="close" data-close aria-label="Fechar">×</button></header>
+  abrir(`<header><div><h2>Modelos de WhatsApp</h2><div class="sub">Use {nome}, {procedimento}, {olho} e {data}. O nome sai com Sr. ou Sra. na frente e a assinatura entra sozinha no fim</div></div><button class="close" data-close aria-label="Fechar">×</button></header>
   <div class="inj-list">${S.modelos.filter(m=>["mensagem","video"].includes(m.tipo)).map(item).join("")||'<div class="empty">Nenhum modelo ainda.</div>'}</div>
   <form id="fm" class="form" style="margin-top:12px"><h3>Novo modelo</h3>
     <label>Tipo<select id="mTipo"><option value="mensagem">Mensagem</option><option value="video">Vídeo</option></select></label>
@@ -2817,7 +2817,7 @@ function textoExMsg(P,modelo){
     ano_novo:anoNovo?` Que tal já começar ${proxAno} com a visão em dia?`:"",
     aviso_catarata:(P.g==="idoso"&&P.idade>=70)?`\n\nSe ${pron} já fez cirurgia de catarata, mesmo em outro lugar, por favor nos avise.`:"",
     ano:String(proxAno),meses:String(Math.floor((P.diasAt||0)/30)),data_mes:mesAno(d),data_atend:br(P.base)};
-  return (modelo||exMsgDe(key)).replace(/\{trat\}\s+/g,trt?"{trat} ":"").replace(/\{(\w+)\}/g,(m,k)=>V[k]!==undefined?V[k]:m).replace(/\n{3,}/g,"\n\n").trim();
+  return nvAssina((modelo||exMsgDe(key)).replace(/\{trat\}\s+/g,trt?"{trat} ":"").replace(/\{(\w+)\}/g,(m,k)=>V[k]!==undefined?V[k]:m).replace(/\n{3,}/g,"\n\n").trim());
 }
 function folhaExWhats(P){
   const f=telIntl(P.tel), G=EX_G[P.g];
@@ -3677,6 +3677,6 @@ sb.auth.onAuthStateChange((ev, session)=>{ if(ev==="PASSWORD_RECOVERY"){ modoSen
 window.addEventListener("DOMContentLoaded",()=>sb.auth.getSession().then(({data})=>entrar(data.session)));
 
 </script>
-<script src="/controle/novo.js?v=5"></script>
+<script src="/controle/novo.js?v=6"></script>
 </body>
 </html>

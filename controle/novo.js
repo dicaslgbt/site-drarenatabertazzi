@@ -26,8 +26,10 @@ const nvTrat=x=>{ const t=nvSx(x.nome); return t.crianca?["","você"]:t.sx==="f"
 function nvTratTexto(txt,nome){ const [tr,pr]=nvTrat({nome}), f=pr==="a senhora", n=primeiroNome(nome); let t=String(txt||"").replace(/\{trat\}\s*\{nome\}|\{nome\}/g,(tr?tr+" ":"")+n).replace(/\{trat\}/g,tr).replace(/\{pronome\}/g,pr).replace(/\{Pronome\}/g,nvCap(pr));
   if(tr) t=t.replace(/(^|[\s(])a você(?![a-zà-ú])/g,`$1${f?"à senhora":"ao senhor"}`).replace(/(^|[\s(])A você(?![a-zà-ú])/g,`$1${f?"À senhora":"Ao senhor"}`).replace(/(^|[\s(])de você(?![a-zà-ú])/g,`$1${f?"da senhora":"do senhor"}`).replace(/(^|[\s(])você(?![a-zà-ú])/g,`$1${pr}`).replace(/(^|[\s(])Você(?![a-zà-ú])/g,`$1${nvCap(pr)}`);
   return t; }
+// Toda mensagem para paciente termina com a assinatura; não repete se o texto já tiver
+const nvAssina=t=>{ t=String(t||"").trim(); return !t||/oftalmologista,? Dra\. Renata Bertazzi\s*\n+\s*(www|@)/i.test(t)?t:t+NV_FIM; };
 // Texto do parabéns automático: se houver dúvida entre Sr. e Sra., vai só o nome
-const textoParabens=nome=>nvSx(nome).duvida?msgDe("aniversario").replace(/\{nome\}/g,primeiroNome(nome)):nvTratTexto(msgDe("aniversario"),nome);
+const textoParabens=nome=>nvAssina(nvSx(nome).duvida?msgDe("aniversario").replace(/\{nome\}/g,primeiroNome(nome)):nvTratTexto(msgDe("aniversario"),nome));
 // Troca o tratamento num texto já escrito, sem perder o que foi editado
 function nvTroca(t,f){ const P=f?[[/\bSr\./g,"Sra."],[/\bo senhor\b/g,"a senhora"],[/\bO senhor\b/g,"A senhora"],[/\bao senhor\b/g,"à senhora"],[/\bAo senhor\b/g,"À senhora"],[/\bdo senhor\b/g,"da senhora"]]:[[/\bSra\./g,"Sr."],[/(^|[^A-Za-zÀ-ú])à senhora\b/g,"$1ao senhor"],[/(^|[^A-Za-zÀ-ú])À senhora\b/g,"$1Ao senhor"],[/\bda senhora\b/g,"do senhor"],[/\ba senhora\b/g,"o senhor"],[/\bA senhora\b/g,"O senhor"]]; return P.reduce((x,[a,b])=>x.replace(a,b),t); }
 async function nvSalvaSx(nome,f){ const k=chaveNome(nome), v=[...exCond(k).filter(x=>!/^sexo_/.test(x)),f?"sexo_f":"sexo_m"]; const r=await sb.from("paciente_condicoes").upsert({paciente:k,nome,condicoes:v,atualizado_em:new Date().toISOString(),por:S.user?.email||null});
@@ -42,7 +44,7 @@ function nvPrevia(id,nome,extra){ const ta=$(id); if(!ta) return; const d=docume
 const nvVer=(nome,t)=>{ const k=chaveNome(nome); return `<details class="nv-pv" data-pv="${esc(k)}" ${S._pv===k?"open":""}><summary>${nvI("olho")}Ver mensagem${nvSx(nome).duvida?nvTag("Confirme: Sr. ou Sra.?","at"):""}<i class="nv-seta">${nvI("seta")}</i></summary><div class="nv-fundo">${nvBalao(t)}</div>${nvBotSx(nome)}</details>`; };
 document.addEventListener("toggle",e=>{ const k=e.target.dataset&&e.target.dataset.pv; if(!k) return; if(e.target.open) S._pv=k; else if(S._pv===k) S._pv=null; },true);
 document.addEventListener("click",async e=>{ const b=e.target.closest(".nv-pv [data-sx]"); if(!b) return; await nvSalvaSx(b.dataset.nome,b.dataset.sx==="f"); render(); });
-function nvFolhaAniv(x){ const tx=nvTratTexto(msgDe("aniversario"),x.nome);
+function nvFolhaAniv(x){ const tx=nvAssina(nvTratTexto(msgDe("aniversario"),x.nome));
   abrir(`<header><div><h2>${esc(nomeCurto(x.nome))}</h2><div class="sub">${esc(x.why)} · ${esc(nvTel(x.tel))}</div></div><button class="close" data-close aria-label="Fechar">×</button></header><form id="fna" class="form"><label>Mensagem (pode ajustar antes de enviar)<textarea id="naTxt" rows="6">${esc(tx)}</textarea></label><p class="nv-nota">No computador, o cartão é copiado: cole na conversa com Cmd+V.</p><button class="btn okb" type="submit">Abrir WhatsApp e marcar como enviada</button></form>`);
   nvPrevia("#naTxt",x.nome,`<img class="nv-cart" src="${CARTAO_ANIV}" alt="Cartão de feliz aniversário">`);
   $("#fna").addEventListener("submit",e=>{ e.preventDefault(); const t=$("#naTxt").value; fechar(); enviarParabens(x.aniv,t); }); }
@@ -172,8 +174,8 @@ function nvFila(){
 function nvTexto(x){
   const [tr,pr]=nvTrat(x), oi=`Olá, ${tr?tr+" ":""}${primeiroNome(x.nome)}. Aqui é da equipe da Dra. Renata Bertazzi.\n\n`;
   const alerta="Se tiver dor forte, piora da visão, olho muito vermelho ou com secreção, fale com a gente na mesma hora.";
-  if(x.aniv) return nvTratTexto(msgDe("aniversario"),x.nome);
-  if(x.poskey){ const y=achaProc(x.poskey), m=y&&sugMsg(y); return m?preencher(m.texto,y):oi+"Escolha o modelo ao tocar em Enviar pós."; }
+  if(x.aniv) return nvAssina(nvTratTexto(msgDe("aniversario"),x.nome));
+  if(x.poskey){ const y=achaProc(x.poskey), m=y&&sugMsg(y); return m?nvAssina(preencher(m.texto,y)):oi+"Escolha o modelo ao tocar em Enviar pós."; }
   if(x.E) return textoExMsg(x.E);
   if(x.t==="vespera"){ const d=parse(x.ref).toLocaleDateString("pt-BR",{weekday:"long",day:"2-digit",month:"2-digit"}); return oi+`${x.proc==="cirurgia"?"A sua cirurgia":x.proc==="injecao"?"A sua aplicação":"O seu laser"} está ${x.proc==="laser"?"marcado":"marcada"} para ${d}${x.hora?", às "+x.hora:""}${x.local?", na clínica "+x.local:""}. Podemos confirmar a sua presença?\n\nSe tiver qualquer dúvida sobre o preparo, é só responder por aqui.`+NV_FIM; }
   if(x.passo){ const p=x.proc==="cirurgia"?"da sua cirurgia":x.proc==="injecao"?"da aplicação":"do laser";
