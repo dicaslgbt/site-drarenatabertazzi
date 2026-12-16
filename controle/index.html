@@ -621,7 +621,7 @@ details.sy-d>summary small{font-weight:400;color:var(--soft);font-size:.8rem;dis
 .exg .exg-r{color:#8a93a3}
 .ex-trat{border:1px solid var(--line);background:#f6f7f9;border-radius:6px;font:inherit;font-size:.72rem;font-weight:600;color:var(--soft);padding:1px 6px;cursor:pointer}.ex-trat:hover{border-color:var(--accent);color:var(--accent)}
 </style>
-<link rel="stylesheet" href="/controle/novo.css?v=2">
+<link rel="stylesheet" href="/controle/novo.css?v=3">
 </head>
 <body>
 
@@ -694,6 +694,7 @@ details.sy-d>summary small{font-weight:400;color:var(--soft);font-size:.8rem;dis
     <button data-tab="injecoes"><svg viewBox="0 0 24 24"><path d="M18 3l3 3M19.500 4.500l-4 4M13 6l5 5M15 8l-8 8H5v-2l8-8M5 16l-2 4"/></svg>Injeções</button>
     <button data-tab="pac"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c.8-3.4 3.2-5.2 6-5.2s5.2 1.8 6 5.2"/><circle cx="17" cy="9" r="2.4"/><path d="M16 14.8c2.4.2 4.2 1.8 5 4.6"/></svg>Pacientes</button>
     <button data-tab="decisoes"><svg viewBox="0 0 24 24"><path d="M4 20V4M4 20h16M8 16v-4M12 16V8M16 16v-6"/></svg>Decisões</button>
+    <button data-tab="pagamentos"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6.5 9.5v5M17.5 9.5v5"/></svg>Pagamentos</button>
   </nav>
   <main id="main"></main>
   <button class="fab" id="fab">+ Nova indicação</button>
@@ -817,7 +818,7 @@ async function carregar(){
   ]);
   const [ps,md,tp,oc] = await Promise.all([sb.from("pos_contatos").select("*"), sb.from("modelos").select("*").order("tipo").order("nome"), sb.from("tabela_precos").select("*").order("ordem"), sb.from("orcamentos").select("*")]);
   S.pos=ps.data||[]; S.modelos=md.data||[]; S.precos=tp.data||[]; S.orcs=oc.data||[];
-  const rp=await sb.from("repasses").select("*").order("periodo_fim",{ascending:false}); S.reps=rp.data||[];
+  const rp=await sb.from("repasses").select("*").order("periodo_fim",{ascending:false}); { const a=rp.data||[]; S.reps=a.filter(r=>r.formato!=="Total"); S.repTot=a.filter(r=>r.formato==="Total"); }
   let ri=[]; for(let k=0;k<50;k++){ const r=await sb.from("repasse_itens").select("*").range(k*1000,k*1000+999); if(r.error||!r.data) break; ri=ri.concat(r.data); if(r.data.length<1000) break; } S.repItens=ri;
   const colsAt="id,data,inicio,local,unidade,paciente,paciente_id,nascimento,plano,itens,tipo,status,descricao";
   let at=[]; S.semTelCol=false; for(let k=0;k<50;k++){ let r=await sb.from("atendimentos").select(S.semTelCol?colsAt:colsAt+",telefone").range(k*1000,k*1000+999);
@@ -1092,7 +1093,7 @@ document.addEventListener("input",e=>{ if(e.target.id==="ctBusca"){ S.ctBusca=e.
 function render(){
   if(S.tab==="ind") S.tab=tabDoFiltro();
   if({cir:1,trat:1,laser:1}[S.tab]){ S.procTipo={cir:"cirurgia",trat:"injecao",laser:"laser"}[S.tab]; S.procVista="quadro"; S.tab="proc"; }
-  if(!["whats","chamar","cirurgias","injecoes","decisoes","painelant","cadastro","agenda","repasse","lentes","painel","semana","proc","exames","cir","trat","laser","pac","recados","cont"].includes(S.tab)) S.tab=tabDoFiltro();
+  if(!["whats","chamar","cirurgias","injecoes","decisoes","pagamentos","painelant","cadastro","agenda","repasse","lentes","painel","semana","proc","exames","cir","trat","laser","pac","recados","cont"].includes(S.tab)) S.tab=tabDoFiltro();
   document.querySelectorAll(".tabs button").forEach(b=>b.setAttribute("aria-current", b.dataset.tab===S.tab?"page":"false"));
   const m=$("#main"); _nvItens=[];
   try{ m.innerHTML = ({...NV_TELAS, painelant:telaPainel, cadastro:telaPac, agenda:telaAgenda, repasse:telaRepasse, lentes:telaLentes, recados:telaRecados, semana:telaSemana, proc:telaProcs, exames:telaExames, cir:()=>telaPipe("cirurgia"), trat:()=>telaPipe("injecao"), laser:()=>telaPipe("laser"), cont:telaContatos}[S.tab])(); }catch(err){ console.error(err); m.innerHTML=`<div class="empty">Não consegui montar esta tela (${esc(err.message)}). Tente outra aba ou atualize a página.</div>`; }
@@ -3672,6 +3673,6 @@ sb.auth.onAuthStateChange((ev, session)=>{ if(ev==="PASSWORD_RECOVERY"){ modoSen
 window.addEventListener("DOMContentLoaded",()=>sb.auth.getSession().then(({data})=>entrar(data.session)));
 
 </script>
-<script src="/controle/novo.js?v=2"></script>
+<script src="/controle/novo.js?v=3"></script>
 </body>
 </html>
