@@ -621,7 +621,7 @@ details.sy-d>summary small{font-weight:400;color:var(--soft);font-size:.8rem;dis
 .exg .exg-r{color:#8a93a3}
 .ex-trat{border:1px solid var(--line);background:#f6f7f9;border-radius:6px;font:inherit;font-size:.72rem;font-weight:600;color:var(--soft);padding:1px 6px;cursor:pointer}.ex-trat:hover{border-color:var(--accent);color:var(--accent)}
 </style>
-<link rel="stylesheet" href="/controle/novo.css?v=3">
+<link rel="stylesheet" href="/controle/novo.css?v=4">
 </head>
 <body>
 
@@ -941,7 +941,7 @@ function aniversariantes(dias){
     const em=diff(prox,hj); if(em<=dias) out.push({c,em,idade:prox.getFullYear()-y,dia:iso(prox)}); }
   return out.sort((a,b)=>a.em-b.em||a.c.nome.localeCompare(b.c.nome,"pt-BR"));
 }
-function linkMsg(c,tipo){ const t=telIntl(c.tel); if(!t) return null; return `https://api.whatsapp.com/send?phone=${t}&text=${encodeURIComponent(msgDe(tipo).replace(/\{nome\}/g,primeiroNome(c.nome)))}`; }
+function linkMsg(c,tipo){ const t=telIntl(c.tel); if(!t) return null; return `https://api.whatsapp.com/send?phone=${t}&text=${encodeURIComponent(nvTratTexto(msgDe(tipo),c.nome))}`; }
 async function marcaPref(k,campos){ const row=Object.assign({paciente_id:k,atualizado_em:new Date().toISOString()},campos);
   const {error}=await sb.from("contatos_prefs").upsert(row); if(error){ toast("Não foi possível salvar: "+error.message); return false; }
   S.cprefs=S.cprefs||{}; S.cprefs[k]=Object.assign({},S.cprefs[k],row); return true; }
@@ -951,9 +951,9 @@ const CARTAO_ANIV="../img/cartao-aniversario.png";
 const CARTAO_ANIV_ALT="https://raw.githubusercontent.com/dicaslgbt/site-drarenatabertazzi/main/img/cartao-aniversario.png";
 const _pega=u=>fetch(u).then(r=>{ if(!r.ok||!/image/.test(r.headers.get("content-type")||"")) throw new Error("cartão"); return r.blob(); });
 let _cartaoBlob=null; const cartaoBlob=()=>_cartaoBlob||(_cartaoBlob=_pega(CARTAO_ANIV).catch(()=>_pega(CARTAO_ANIV_ALT)).then(b=>b.type==="image/png"?b:new Blob([b],{type:"image/png"})));
-function enviarParabens(k){
+function enviarParabens(k,tx){
   const c=listaContatos().find(x=>x.k===k); const tel=c&&telIntl(c.tel); if(!tel){ toast("Paciente sem telefone"); return; }
-  const texto=msgDe("aniversario").replace(/\{nome\}/g,primeiroNome(c.nome));
+  const texto=tx||nvTratTexto(msgDe("aniversario"),c.nome);
   const marcar=()=>marcaPref(k,{aniv_ano:anoAtual()}).then(()=>setTimeout(render,300));
   const celular=/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
   if(celular && navigator.share){
@@ -1005,6 +1005,7 @@ function telaContatos(){
   const pNatal=`<div class="panel" style="margin-top:14px"><div class="panel-h"><h3>🎄 Mensagem de Natal</h3><button class="linkbtn" data-act="ct-msg" data-tipo="natal">Editar mensagem →</button></div>
     <div class="seg"><button data-natloc="" aria-pressed="${!nl}">Todas as clínicas</button>${LOCAIS.map(l=>`<button data-natloc="${esc(l)}" aria-pressed="${nl===l}">${esc(l)}</button>`).join("")}</div>
     <p class="sub">${natal.length} pacientes com telefone · ${natal.length-falta.length} já receberam em ${ano} · <b>${falta.length} a enviar</b></p>
+    ${falta.length?`<p class="sub" style="margin:8px 0 4px"><b>Prévia</b> com o tratamento de ${esc(nomeCurto(falta[0].nome))}</p><div class="nv-fundo">${nvBalao(nvTratTexto(msgDe("natal"),falta[0].nome))}</div>`:""}
     ${S.natalAberto?`<div style="max-height:420px;overflow:auto;margin-top:8px">${falta.slice(0,300).map(c=>`<div class="tk-row"><div class="inj-nome"><b>${esc(nomeTitulo(c.nome))}</b><small>${esc(c.local||"—")}</small></div><div class="inj-acts"><a class="btn small okb" href="${linkMsg(c,"natal")}" target="_blank" rel="noopener" data-ctmsg="natal" data-k="${esc(c.k)}">🎄 Enviar</a></div></div>`).join("")}${falta.length>300?`<p class="sub">Mostrando os primeiros 300.</p>`:""}</div>`
       :`<button class="btn small ghost" data-act="ct-natal-abrir" style="margin-top:8px">Mostrar lista para envio</button>`}
     <p class="sub" style="margin-top:8px">Para muitos envios de uma vez, use uma <b>lista de transmissão</b> no WhatsApp Business (a mensagem só chega para quem tem o número da clínica salvo) e cole o texto. <button class="linkbtn" data-act="ct-copiar" data-tipo="natal">Copiar texto</button></p></div>`;
@@ -1063,7 +1064,7 @@ async function exportarVcf(){
 }
 function folhaMsgContato(tipo){
   const tit={aniversario:"Mensagem de aniversário",natal:"Mensagem de Natal"}[tipo]; const atual=S.modelos.find(m=>m.tipo===tipo);
-  abrir(`<header><div><h2>${tit}</h2><div class="sub">Use {nome} para o primeiro nome do paciente</div></div><button class="close" data-close aria-label="Fechar">×</button></header>
+  abrir(`<header><div><h2>${tit}</h2><div class="sub">{nome} sai com Sr. ou Sra. na frente, e "você" vira "o senhor" ou "a senhora"</div></div><button class="close" data-close aria-label="Fechar">×</button></header>
     <form id="fct" class="form"><label>Texto<textarea id="ctTxt" rows="6">${esc(msgDe(tipo))}</textarea></label><button class="btn" type="submit">Salvar</button></form>`);
   $("#fct").addEventListener("submit",async e=>{ e.preventDefault(); const texto=$("#ctTxt").value.trim(); if(!texto) return;
     const q = atual ? sb.from("modelos").update({texto}).eq("id",atual.id) : sb.from("modelos").insert({tipo,nome:tit,para:"todos",texto});
@@ -1337,7 +1338,7 @@ function conteudosAquec(c){
   const sug=AQ_PADRAO.filter(x=>x.p(c)); const resto=AQ_PADRAO.filter(x=>!x.p(c));
   return [...proprios,...sug,...resto.map(x=>({...x,outro:true}))];
 }
-function textoAquec(c,x){ const p=pacOf(c); const t=(x.texto||AQ_MSG).replace(/\{nome\}/g,primeiroNome(p.nome)).replace(/\{tema\}/g,x.tema||x.nome).replace(/\{link\}/g,x.link||"").replace(/\{procedimento\}/g,c.procedimento||TIPO_LABEL[c.tipo]); return x.link&&!t.includes(x.link)?t+"\n"+x.link:t; }
+function textoAquec(c,x){ const p=pacOf(c); const t=nvTratTexto(x.texto||AQ_MSG,p.nome).replace(/\{tema\}/g,x.tema||x.nome).replace(/\{link\}/g,x.link||"").replace(/\{procedimento\}/g,c.procedimento||TIPO_LABEL[c.tipo]); return x.link&&!t.includes(x.link)?t+"\n"+x.link:t; }
 function folhaAquecer(c){
   const p=pacOf(c), hist=aquecDe(c).slice().reverse(), enviados=new Set(aquecDe(c).map(a=>a.conteudo));
   const lista=conteudosAquec(c); const tel=telIntl(p.telefone);
@@ -1656,7 +1657,11 @@ async function salvaPos(x, campos){
   if(x.pos) return salvar(sb.from("pos_contatos").update(row).eq("id",x.pos.id), campos.contato_em?"Contato registrado ✔":"WhatsApp registrado ✔");
   return salvar(sb.from("pos_contatos").insert({caso_id:x.c.id, sessao_id:x.ses?x.ses.id:null, data_procedimento:x.data, ...row}), campos.contato_em?"Contato registrado ✔":"WhatsApp registrado ✔");
 }
-function preencher(txt,x){ const p=pacOf(x.c); return String(txt||"").replaceAll("{nome}",nomeCurto(p.nome).split(" ")[0]).replaceAll("{nome_completo}",nomeCurto(p.nome)).replaceAll("{procedimento}",x.c.procedimento||TIPO_LABEL[x.c.tipo]).replaceAll("{olho}",x.c.olho||"").replaceAll("{data}",br(x.data)); }
+function preencher(txt,x){ const p=pacOf(x.c); return nvTratTexto(txt,p.nome).replaceAll("{nome_completo}",nomeCurto(p.nome)).replaceAll("{procedimento}",x.c.procedimento||TIPO_LABEL[x.c.tipo]).replaceAll("{olho}",x.c.olho||"").replaceAll("{data}",br(x.data)); }
+function sugMsg(x){ const msgs=S.modelos.filter(m=>m.tipo==="mensagem"&&m.ativo!==false&&(m.para==="todos"||m.para===x.c.tipo));
+  const pr=String(x.c.procedimento||"").toUpperCase(), faco=/FACO/.test(pr), vv=/VVPP|PEELING|VITRECT/.test(pr);
+  const alvo = x.c.tipo==="injecao"?/INJE/i : x.c.tipo==="laser"?/LASER/i : (faco&&vv)?(/OSI|[OÓ]LEO|SILIC/.test(pr)?/[OÓ]LEO/i:/G[AÁ]S|C3F8|SF6/.test(pr)?/G[AÁ]S/i:/FACO\s*\+\s*VVPP/i) : vv?/VVPP/i : /PTG|PTER/.test(pr)?/PTER/i : faco?/FACO/i : null;
+  return (alvo && (msgs.find(m=>alvo.test(m.nome)&&(faco||!/FACO/i.test(m.nome))&&(vv||!/VVPP/i.test(m.nome)))||msgs.find(m=>alvo.test(m.nome)))) || (!alvo||!msgs.some(m=>alvo.test(m.nome)) ? (msgs.length===1?msgs[0]:null) : null); }
 function folhaWhats(key){
   const x=achaProc(key), p=pacOf(x.c), f=fones(p.telefone)[0];
   const serve=m=>m.ativo!==false && (m.para==="todos"||m.para===x.c.tipo);
@@ -1671,12 +1676,10 @@ function folhaWhats(key){
     <button class="btn ghost" type="button" id="wSo">Só marcar como enviado</button>
   </form>`);
   const monta=()=>{ const m=S.modelos.find(z=>z.id===$("#wMsg").value), v=S.modelos.find(z=>z.id===$("#wVid").value);
-    $("#wTxt").value=[m?preencher(m.texto,x):"", v?`${preencher(v.texto,x)}${v.texto?"\n":""}${v.link||""}`.trim():""].filter(Boolean).join("\n\n"); };
+    $("#wTxt").value=[m?preencher(m.texto,x):"", v?`${preencher(v.texto,x)}${v.texto?"\n":""}${v.link||""}`.trim():""].filter(Boolean).join("\n\n"); $("#wTxt").dispatchEvent(new Event("input")); };
   $("#wMsg").addEventListener("change",monta); $("#wVid").addEventListener("change",monta);
-  { const pr=String(x.c.procedimento||"").toUpperCase(); const faco=/FACO/.test(pr), vv=/VVPP|PEELING|VITRECT/.test(pr);
-    const alvo = x.c.tipo==="injecao"?/INJE/i : x.c.tipo==="laser"?/LASER/i : (faco&&vv)?(/OSI|[OÓ]LEO|SILIC/.test(pr)?/[OÓ]LEO/i:/G[AÁ]S|C3F8|SF6/.test(pr)?/G[AÁ]S/i:/FACO\s*\+\s*VVPP/i) : vv?/VVPP/i : /PTG|PTER/.test(pr)?/PTER/i : faco?/FACO/i : null;
-    const sug = alvo && (msgs.find(m=>alvo.test(m.nome)&&(faco||!/FACO/i.test(m.nome))&&(vv||!/VVPP/i.test(m.nome)))||msgs.find(m=>alvo.test(m.nome)));
-    if(sug){ $("#wMsg").value=sug.id; monta(); } else if(msgs.length===1){ $("#wMsg").value=msgs[0].id; monta(); } }
+  { const sug=sugMsg(x); if(sug){ $("#wMsg").value=sug.id; monta(); } }
+  nvPrevia("#wTxt",p.nome);
   const grava=()=>{ const mm=$("#wMsg").value||null, vv=$("#wVid").value||null; fechar(); salvaPos(x,{whatsapp_em:iso(hoje()),modelo_msg:mm,modelo_video:vv}); };
   $("#fw").addEventListener("submit",e=>{ e.preventDefault(); if(f){ const intl=f.length<=11?"55"+f:f; window.open(`https://api.whatsapp.com/send?phone=${intl}&text=${encodeURIComponent($("#wTxt").value)}`,"_blank","noopener"); } grava(); });
   $("#wSo").addEventListener("click",grava);
@@ -1684,7 +1687,7 @@ function folhaWhats(key){
 function folhaModelos(){
   const PARA={todos:"Todos",cirurgia:"Cirurgia",injecao:"Injeção",laser:"Laser"};
   const item=m=>`<div class="tk-row"><div class="inj-nome"><b>${m.tipo==="video"?"🎬 ":"💬 "}${esc(m.nome)}</b><small>${PARA[m.para]||m.para}${m.link?" · "+esc(m.link):""}</small>${m.texto?`<small>${esc(m.texto).slice(0,140)}${m.texto.length>140?"…":""}</small>`:""}</div><div class="inj-acts"><button class="btn small ghost" data-act="mod-del" data-mid="${m.id}">Excluir</button></div></div>`;
-  abrir(`<header><div><h2>Modelos de WhatsApp</h2><div class="sub">Use {nome}, {procedimento}, {olho} e {data} no texto</div></div><button class="close" data-close aria-label="Fechar">×</button></header>
+  abrir(`<header><div><h2>Modelos de WhatsApp</h2><div class="sub">Use {nome}, {procedimento}, {olho} e {data}. O nome sai com Sr. ou Sra. na frente</div></div><button class="close" data-close aria-label="Fechar">×</button></header>
   <div class="inj-list">${S.modelos.filter(m=>["mensagem","video"].includes(m.tipo)).map(item).join("")||'<div class="empty">Nenhum modelo ainda.</div>'}</div>
   <form id="fm" class="form" style="margin-top:12px"><h3>Novo modelo</h3>
     <label>Tipo<select id="mTipo"><option value="mensagem">Mensagem</option><option value="video">Vídeo</option></select></label>
@@ -2804,22 +2807,23 @@ function textoExMsg(P,modelo){
   const sx=sexoDe(P), key=chaveExMsg(P), d=parse(P.base);
   const mesAno=x=>x.toLocaleDateString("pt-BR",{month:"long"})+" de "+x.getFullYear();
   const mes=hoje().getMonth(), anoNovo=[10,11,0].includes(mes), proxAno=mes===0?hoje().getFullYear():hoje().getFullYear()+1;
-  const pron=sx==="f"?"a senhora":"o senhor", Pron=sx==="f"?"A senhora":"O senhor";
+  const [trt,pron]=nvTrat(P), Pron=nvCap(pron);
   const fc=P.facoData?parse(P.facoData):null;
   const cirurgia=fc?`${Pron} fez a sua cirurgia de catarata com a Dra. Renata em ${mesAno(fc)}.`:`${Pron} já fez cirurgia de catarata, e a sua última consulta com a Dra. foi em ${d.toLocaleDateString("pt-BR",{day:"numeric",month:"long",year:"numeric"})}, há ${tempoDesde(P.base)}.`;
-  const V={trat:sx==="f"?"Sra.":"Sr.",nome:primeiroNome(P.nome),pronome:pron,Pronome:Pron,
+  const V={trat:trt,nome:primeiroNome(P.nome),pronome:pron,Pronome:Pron,
     data_consulta:d.toLocaleDateString("pt-BR",{day:"numeric",month:"long",year:"numeric"}),tempo:tempoDesde(P.base),
     ultima:(P.exData&&key!=="nunca")?`Os seus últimos exames com a Dra. foram em ${parse(P.exData).toLocaleDateString("pt-BR",{day:"numeric",month:"long",year:"numeric"})}, há ${tempoDesde(P.exData)}.`:`A sua última consulta com a Dra. foi em ${d.toLocaleDateString("pt-BR",{day:"numeric",month:"long",year:"numeric"})}, há ${tempoDesde(P.base)}.`,
     contato:contatoAgenda(P.local),intervalo:(P.prazo||180)<=95?"3 meses":(P.prazo||180)<=200?"6 meses":"12 meses",cirurgia,revisao:fc&&desde(P.facoData)<=365?"de 6 meses":"anual",
     ano_novo:anoNovo?` Que tal já começar ${proxAno} com a visão em dia?`:"",
     aviso_catarata:(P.g==="idoso"&&P.idade>=70)?`\n\nSe ${pron} já fez cirurgia de catarata, mesmo em outro lugar, por favor nos avise.`:"",
     ano:String(proxAno),meses:String(Math.floor((P.diasAt||0)/30)),data_mes:mesAno(d),data_atend:br(P.base)};
-  return (modelo||exMsgDe(key)).replace(/\{(\w+)\}/g,(m,k)=>V[k]!==undefined?V[k]:m).replace(/\n{3,}/g,"\n\n").trim();
+  return (modelo||exMsgDe(key)).replace(/\{trat\}\s+/g,trt?"{trat} ":"").replace(/\{(\w+)\}/g,(m,k)=>V[k]!==undefined?V[k]:m).replace(/\n{3,}/g,"\n\n").trim();
 }
 function folhaExWhats(P){
   const f=telIntl(P.tel), G=EX_G[P.g];
   abrir(`<header><div><h2>${esc(nomeCurto(P.nome))}</h2><div class="sub">${G.nome} · ${esc(P.plano)} · último atendimento ${br(P.base)} · ${esc(P.tel||"sem telefone")}</div></div><button class="close" data-close aria-label="Fechar">×</button></header>
   <form id="fex" class="form"><label>Mensagem (pode ajustar antes de enviar)<textarea id="exTxt" rows="10">${esc(textoExMsg(P))}</textarea></label><button class="btn okb" type="submit">Abrir WhatsApp e marcar como enviado</button></form>`);
+  nvPrevia("#exTxt",P.nome);
   $("#fex").addEventListener("submit",e=>{ e.preventDefault(); window.open(`https://api.whatsapp.com/send?phone=${f}&text=${encodeURIComponent($("#exTxt").value)}`,"_blank","noopener"); fechar(); marcaExame(P,"enviado"); });
 }
 function folhaExMsg(){
@@ -3673,6 +3677,6 @@ sb.auth.onAuthStateChange((ev, session)=>{ if(ev==="PASSWORD_RECOVERY"){ modoSen
 window.addEventListener("DOMContentLoaded",()=>sb.auth.getSession().then(({data})=>entrar(data.session)));
 
 </script>
-<script src="/controle/novo.js?v=4"></script>
+<script src="/controle/novo.js?v=5"></script>
 </body>
 </html>

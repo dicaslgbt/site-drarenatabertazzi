@@ -13,7 +13,39 @@ const nvTel=t=>{ const f=fones(t)[0]; if(!f) return "sem telefone"; const x=f.re
 const nvSemFiltro=fn=>{ const a=S.fLocal; S.fLocal=""; try{ return fn(); } finally{ S.fLocal=a; } };
 const nvLoc=l=>!S.fLocal||(S.fLocal==="sem"?!l:l===S.fLocal);
 const nvPag=p=>!S.fPag||p===S.fPag;
-const nvTrat=x=>sexoDe(x)==="f"?["Sra.","a senhora"]:["Sr.","o senhor"];
+/* ---------- Sr. / Sra. ----------
+   Vale a escolha da equipe; sem ela, o primeiro nome. Nome que serve para os dois pede confirmação. Criança (até 14 anos) vai só pelo nome. */
+"ALYNNE AVANY CERES CONCEICAO DULCE EDITE ELENI EMMLY EUNICI FRANCIANY FRANCIELI FRANCYELEN GREICY HINGRID IVONETY JAKELINNE JHENNIFER JENNIFER JUDITH JOYCCE JOYCE KARLEANY KEIDY KELY KETELIN KRYSTAL LENY LENIZE LULIANY LUZENI LUZENY MARLIZE MAEVE MEL MICHELI MISLENNE NAZARE ROSELI ROSENY RUTY STEPHANY SUSY THAIS TAIS YHASMIN ZENI RAILANY MARINES INEZ LIGIA MARISTEL".split(" ").forEach(n=>NOMES_F.add(n));
+"ANTHONNY ANTHONY GEOVANNY GIOVANNI JOSAFA LUCCA JONATA JONATHA JONATHAN DIOHNATA".split(" ").forEach(n=>NOMES_M.add(n));
+const NV_DUV=new Set("ADINAIR ALCIONE ALDEIDE ALDENI ALDINEZ ALZENI ANIEL ARNI ARY AUCIONE BARLYCI CLAUDENI CLEONE CLEONES CORACI CORACY DAG DAGMAR DALCY DALVANY DARLEI DEIBLY DELVANI DEUNI DEUSUETE DINAIR DIULLYAN EDELI EDIMAIR EDINAMAR EDIR EJOGUIMAR ELEM ELIECY ELIEDE ENI ERMES ETIENE EUDE FLEI FRANCIS GENECI GENESI GENI GENIR GLEYS GUIMAR HAYLLAN ILIA IRANI IRISMAR IVANI JACI JANAIR JORDANNY JURACY JURIMAR JUSENY KHRISTYAN LAURECY LAURENI LEOCI LINDAMAR LUCEIR LUCENI LUCIMAR LUCIONE MUSA NADIR NAO NEURACY NEUSENY NIVANIR OSENY OSLEY RENI RN ROSILMAR ROSIMAR SCHIERLEY SILVIENI SUSLEY TRINDADE VALCY VALDECI VALDINEZ VALDY YUNE ZENAIDES ZILMACI".split(" "));
+let _nvNs=null;
+function nvIdade(nome){ const n=(S.atend||[]).length; if(!_nvNs||_nvNs.n!==n){ _nvNs={n,m:new Map()}; listaContatos().forEach(c=>{ if(c.nasc) _nvNs.m.set(chaveNome(c.nome),c.nasc); }); } const d=_nvNs.m.get(chaveNome(nome)); if(!d) return null; const a=parse(d), h=hoje(); return h.getFullYear()-a.getFullYear()-(h<new Date(h.getFullYear(),a.getMonth(),a.getDate())?1:0); }
+function nvSx(nome){ const k=chaveNome(nome), m=exCond(k).some(c=>/^sexo_/.test(c)), i=nvIdade(nome), p=String(nome||"").trim().split(/\s+/)[0].toUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g,""); return {sx:sexoDe({k,nome}),crianca:i!==null&&i<15,idade:i,duvida:!m&&(NV_DUV.has(p)||p.length<2)}; }
+const nvTrat=x=>{ const t=nvSx(x.nome); return t.crianca?["","você"]:t.sx==="f"?["Sra.","a senhora"]:["Sr.","o senhor"]; };
+// Aplica o tratamento em qualquer modelo: {nome} vira "Sr. João" e "você" vira "o senhor"
+function nvTratTexto(txt,nome){ const [tr,pr]=nvTrat({nome}), f=pr==="a senhora", n=primeiroNome(nome); let t=String(txt||"").replace(/\{trat\}\s*\{nome\}|\{nome\}/g,(tr?tr+" ":"")+n).replace(/\{trat\}/g,tr).replace(/\{pronome\}/g,pr).replace(/\{Pronome\}/g,nvCap(pr));
+  if(tr) t=t.replace(/(^|[\s(])a você(?![a-zà-ú])/g,`$1${f?"à senhora":"ao senhor"}`).replace(/(^|[\s(])A você(?![a-zà-ú])/g,`$1${f?"À senhora":"Ao senhor"}`).replace(/(^|[\s(])de você(?![a-zà-ú])/g,`$1${f?"da senhora":"do senhor"}`).replace(/(^|[\s(])você(?![a-zà-ú])/g,`$1${pr}`).replace(/(^|[\s(])Você(?![a-zà-ú])/g,`$1${nvCap(pr)}`);
+  return t; }
+// Texto do parabéns automático: se houver dúvida entre Sr. e Sra., vai só o nome
+const textoParabens=nome=>nvSx(nome).duvida?msgDe("aniversario").replace(/\{nome\}/g,primeiroNome(nome)):nvTratTexto(msgDe("aniversario"),nome);
+// Troca o tratamento num texto já escrito, sem perder o que foi editado
+function nvTroca(t,f){ const P=f?[[/\bSr\./g,"Sra."],[/\bo senhor\b/g,"a senhora"],[/\bO senhor\b/g,"A senhora"],[/\bao senhor\b/g,"à senhora"],[/\bAo senhor\b/g,"À senhora"],[/\bdo senhor\b/g,"da senhora"]]:[[/\bSra\./g,"Sr."],[/(^|[^A-Za-zÀ-ú])à senhora\b/g,"$1ao senhor"],[/(^|[^A-Za-zÀ-ú])À senhora\b/g,"$1Ao senhor"],[/\bda senhora\b/g,"do senhor"],[/\ba senhora\b/g,"o senhor"],[/\bA senhora\b/g,"O senhor"]]; return P.reduce((x,[a,b])=>x.replace(a,b),t); }
+async function nvSalvaSx(nome,f){ const k=chaveNome(nome), v=[...exCond(k).filter(x=>!/^sexo_/.test(x)),f?"sexo_f":"sexo_m"]; const r=await sb.from("paciente_condicoes").upsert({paciente:k,nome,condicoes:v,atualizado_em:new Date().toISOString(),por:S.user?.email||null});
+  if(r.error){ let o={}; try{ o=JSON.parse(localStorage.getItem("exConds")||"{}"); }catch(e){} o[k]=v; try{ localStorage.setItem("exConds",JSON.stringify(o)); }catch(e){} toast("Salvo só neste aparelho: "+r.error.message); } else { S.exConds=S.exConds||{}; S.exConds[k]={paciente:k,nome,condicoes:v}; }
+  S._exC=S._exT=null; }
+const nvBotSx=nome=>{ const t=nvSx(nome); if(t.crianca) return `<p class="nv-nota">Paciente tem ${t.idade} ${t.idade===1?"ano":"anos"}: vai só pelo nome, para o responsável.</p>`; return `<div class="nv-sx ${t.duvida?"duv":""}" role="group" aria-label="Tratamento"><span>${t.duvida?"Confirme o tratamento":"Tratamento"}</span><button type="button" data-sx="m" data-nome="${esc(nome)}" aria-pressed="${t.sx!=="f"}">Sr.</button><button type="button" data-sx="f" data-nome="${esc(nome)}" aria-pressed="${t.sx==="f"}">Sra.</button></div>`; };
+const nvBalao=t=>`<div class="nv-zap">${esc(t)}</div>`;
+// Prévia dentro da folha de envio: acompanha o que se digita
+function nvPrevia(id,nome,extra){ const ta=$(id); if(!ta) return; const d=document.createElement("div"); d.className="nv-prv"; d.innerHTML=`${nvBotSx(nome)}<b>Prévia, como chega no WhatsApp</b><div class="nv-fundo">${extra||""}<div class="nv-zap"></div></div>`; ta.closest("label").before(d);
+  const z=d.querySelector(".nv-zap"), at=()=>{ z.textContent=ta.value; z.hidden=!ta.value.trim(); }; ta.addEventListener("input",at); at();
+  d.addEventListener("click",async e=>{ const b=e.target.closest("[data-sx]"); if(!b) return; e.stopPropagation(); const f=b.dataset.sx==="f"; ta.value=nvTroca(ta.value,f); at(); d.querySelectorAll("[data-sx]").forEach(x=>x.setAttribute("aria-pressed",x===b)); d.querySelector(".nv-sx").classList.remove("duv"); d.querySelector(".nv-sx span").textContent="Tratamento"; await nvSalvaSx(nome,f); render(); }); return at; }
+const nvVer=(nome,t)=>{ const k=chaveNome(nome); return `<details class="nv-pv" data-pv="${esc(k)}" ${S._pv===k?"open":""}><summary>${nvI("olho")}Ver mensagem${nvSx(nome).duvida?nvTag("Confirme: Sr. ou Sra.?","at"):""}<i class="nv-seta">${nvI("seta")}</i></summary><div class="nv-fundo">${nvBalao(t)}</div>${nvBotSx(nome)}</details>`; };
+document.addEventListener("toggle",e=>{ const k=e.target.dataset&&e.target.dataset.pv; if(!k) return; if(e.target.open) S._pv=k; else if(S._pv===k) S._pv=null; },true);
+document.addEventListener("click",async e=>{ const b=e.target.closest(".nv-pv [data-sx]"); if(!b) return; await nvSalvaSx(b.dataset.nome,b.dataset.sx==="f"); render(); });
+function nvFolhaAniv(x){ const tx=nvTratTexto(msgDe("aniversario"),x.nome);
+  abrir(`<header><div><h2>${esc(nomeCurto(x.nome))}</h2><div class="sub">${esc(x.why)} · ${esc(nvTel(x.tel))}</div></div><button class="close" data-close aria-label="Fechar">×</button></header><form id="fna" class="form"><label>Mensagem (pode ajustar antes de enviar)<textarea id="naTxt" rows="6">${esc(tx)}</textarea></label><p class="nv-nota">No computador, o cartão é copiado: cole na conversa com Cmd+V.</p><button class="btn okb" type="submit">Abrir WhatsApp e marcar como enviada</button></form>`);
+  nvPrevia("#naTxt",x.nome,`<img class="nv-cart" src="${CARTAO_ANIV}" alt="Cartão de feliz aniversário">`);
+  $("#fna").addEventListener("submit",e=>{ e.preventDefault(); const t=$("#naTxt").value; fechar(); enviarParabens(x.aniv,t); }); }
 const nvMesNome=(d,o)=>d.toLocaleDateString("pt-BR",Object.assign({month:"long"},o||{}));
 const nvCap=s=>s.charAt(0).toUpperCase()+s.slice(1);
 
@@ -138,8 +170,10 @@ function nvFila(){
   return out;
 }
 function nvTexto(x){
-  const [tr,pr]=nvTrat(x), oi=`Olá, ${tr} ${primeiroNome(x.nome)}. Aqui é da equipe da Dra. Renata Bertazzi.\n\n`;
+  const [tr,pr]=nvTrat(x), oi=`Olá, ${tr?tr+" ":""}${primeiroNome(x.nome)}. Aqui é da equipe da Dra. Renata Bertazzi.\n\n`;
   const alerta="Se tiver dor forte, piora da visão, olho muito vermelho ou com secreção, fale com a gente na mesma hora.";
+  if(x.aniv) return nvTratTexto(msgDe("aniversario"),x.nome);
+  if(x.poskey){ const y=achaProc(x.poskey), m=y&&sugMsg(y); return m?preencher(m.texto,y):oi+"Escolha o modelo ao tocar em Enviar pós."; }
   if(x.E) return textoExMsg(x.E);
   if(x.t==="vespera"){ const d=parse(x.ref).toLocaleDateString("pt-BR",{weekday:"long",day:"2-digit",month:"2-digit"}); return oi+`${x.proc==="cirurgia"?"A sua cirurgia":x.proc==="injecao"?"A sua aplicação":"O seu laser"} está ${x.proc==="laser"?"marcado":"marcada"} para ${d}${x.hora?", às "+x.hora:""}${x.local?", na clínica "+x.local:""}. Podemos confirmar a sua presença?\n\nSe tiver qualquer dúvida sobre o preparo, é só responder por aqui.`+NV_FIM; }
   if(x.passo){ const p=x.proc==="cirurgia"?"da sua cirurgia":x.proc==="injecao"?"da aplicação":"do laser";
@@ -158,6 +192,7 @@ function nvFolhaMsg(x){
   abrir(`<header><div><h2>${esc(nomeCurto(x.nome))}</h2><div class="sub">${esc(x.why)} · ${esc(nvTel(x.tel))}</div></div><button class="close" data-close aria-label="Fechar">×</button></header>
   <form id="fnv" class="form"><label>Mensagem (pode ajustar antes de enviar)<textarea id="nvTxt" rows="13">${esc(nvTexto(x))}</textarea></label>
   <button class="btn okb" type="submit">${f?"Abrir WhatsApp e marcar como enviada":"Sem telefone: marcar como avisado"}</button>${f?`<button class="btn ghost" type="button" id="nvSo">Só marcar como enviada</button>`:""}</form>`);
+  nvPrevia("#nvTxt",x.nome);
   const grava=()=>{ fechar(); nvStatus(x,"enviado"); };
   $("#fnv").addEventListener("submit",e=>{ e.preventDefault(); if(f) window.open(`https://api.whatsapp.com/send?phone=${f}&text=${encodeURIComponent($("#nvTxt").value)}`,"_blank","noopener"); grava(); });
   if($("#nvSo")) $("#nvSo").addEventListener("click",grava);
@@ -190,7 +225,7 @@ function nvTab(cols,rows,foot){ const al=i=>cols[i][1]?' class="n"':""; const li
   return `<div class="nv-tw"><table class="nv-t"><thead><tr>${cols.map((c,i)=>`<th scope="col"${al(i)}>${c[0]}</th>`).join("")}</tr></thead><tbody>${rows.map(linha).join("")}</tbody>${foot?`<tfoot>${linha(foot)}</tfoot>`:""}</table></div>`; }
 const NV_MAX=25;
 function nvLista(id,L,linha,vazio){ const tudo=S.nvTudo===id; return `<div class="nv-l">${(tudo?L:L.slice(0,NV_MAX)).map(linha).join("")||`<p class="nv-v">${vazio}</p>`}</div>${L.length>NV_MAX?`<button class="nv-mais" data-pset="nvTudo=${tudo?"":id}">${tudo?"Mostrar menos":`Mostrar todos os ${L.length}`}</button>`:""}`; }
-const nvLinha=(ic,quem,onde,meio,acoes,cls)=>`<div class="nv-r ${cls||""}"><i class="nv-ic">${nvI(ic)}</i><div class="nv-q">${quem}</div><div class="nv-o">${onde}</div><div class="nv-m">${meio||""}</div><div class="nv-ac">${acoes||""}</div></div>`;
+const nvLinha=(ic,quem,onde,meio,acoes,cls,pe)=>`<div class="nv-r ${cls||""}"><i class="nv-ic">${nvI(ic)}</i><div class="nv-q">${quem}</div><div class="nv-o">${onde}</div><div class="nv-m">${meio||""}</div><div class="nv-ac">${acoes||""}</div>${pe||""}</div>`;
 const nvOnde=(l,p)=>`<span>${esc(l||"Local não informado")}</span>${nvPg(p)}`;
 const nvZap=(i,t)=>`<button class="nv-b zap" data-nv="msg" data-i="${i}">${nvI("whats")}${t||"WhatsApp"}</button>`;
 const nvLigar=t=>telIntl(t)?`<a class="nv-b" href="tel:+${telIntl(t)}">Ligar</a>`:"";
@@ -223,7 +258,7 @@ function nvAbasW(){ return `<div class="nv-sub" role="group" aria-label="WhatsAp
 function telaWhats(){
   const F=nvFila().filter(x=>nvLoc(x.local)&&nvPag(x.pag)), t=S.nvT||"", O=Object.keys(NV_TI), q=k=>F.filter(x=>x.t===k);
   const linha=x=>{ const i=nvGuarda(x), P=nvIdx().get(chaveNome(x.nome))||{nome:x.nome}, ps=x.passo?nvTrilha((x.proc==="cirurgia"?["dia1","sem1","mes1"]:["dia1","sem1"]).map((p,k,A)=>({n:{dia1:"Dia 1",sem1:"1ª semana",mes1:"1º mês"}[p],st:p===x.passo?"agora":k<A.indexOf(x.passo)?(nvReg(x.k,x.proc+"_"+p,x.ref)?"ok":"nada"):"depois",tx:p===x.passo?"enviar":""}))):"";
-    return nvLinha(NV_TI[x.t][0],`${nvNome(P)}<small>${esc(x.why)}</small>`,nvOnde(x.local,x.pag),ps,x.aniv?`<button class="nv-b zap" data-ctaniv="${esc(x.aniv)}">${nvI("bolo")}Dar parabéns</button>`:x.poskey?`<button class="nv-b zap" data-act="pos-whats" data-key="${x.poskey}">${nvI("whats")}Enviar pós</button>`:nvZap(i,telIntl(x.tel)?"Enviar":"Sem telefone")); };
+    return nvLinha(NV_TI[x.t][0],`${nvNome(P)}<small>${esc(x.why)}</small>`,nvOnde(x.local,x.pag),ps,x.aniv?`<button class="nv-b zap" data-nv="aniv" data-i="${i}">${nvI("bolo")}Dar parabéns</button>`:x.poskey?`<button class="nv-b zap" data-act="pos-whats" data-key="${x.poskey}">${nvI("whats")}Enviar pós</button>`:nvZap(i,telIntl(x.tel)?"Enviar":"Sem telefone"),"",nvVer(x.nome,nvTexto(x))); };
   const vis=O.filter(k=>(!t||t===k)&&(q(k).length||t===k));
   return nvTopo("whats",F.length?`${F.length} mensagens para hoje`:"Nada para enviar agora","Toque num bloco para ver só aquele tipo. O pós só entra depois do procedimento confirmado.")+nvAvisoTab()+nvAbasW()
   +`<div class="nv-bls seis">${O.map(k=>nvBloco(t===k,`data-pset="nvT=${t===k?"":k}"`,NV_TI[k][0],q(k).length,NV_TI[k][1])).join("")}</div>`+nvFiltros()
@@ -235,7 +270,7 @@ function telaChamar(){
   return nvTopo("whats",`${B.filter(x=>x.est==="chamar").length} pacientes para chamar`,I?`${I[1]}: ${I[2].toLowerCase()}. ${I[3]}.`:"Escolha um grupo. Quem marca consulta sai da lista quando a agenda é lida.")+nvAvisoTab()+nvAbasW()
   +`<div class="nv-bls seis">${NV_G.map(x=>nvBloco(g===x[0],`data-pset="nvGr=${g===x[0]?"":x[0]}"`,IC[x[0]],B.filter(y=>y.g===x[0]&&y.est===e).length,CT[x[0]])).join("")}</div>${nvFiltros()}
   <div class="nv-seg" role="group" aria-label="Situação">${nvBt(e==="chamar",'data-pset="nvEst=chamar"',`Para chamar (${n("chamar")})`)}${nvBt(e==="enviada",'data-pset="nvEst=enviada"',`Enviadas (${n("enviada")})`)}${nvBt(e==="fora",'data-pset="nvEst=fora"',`Adiados (${n("fora")})`)}</div>
-  <section class="nv-corpo">${nvLista("ch",L,x=>{ const i=nvGuarda(x); return nvLinha(IC[x.g],`${nvNome(x.P)}<small>${esc(x.why)}</small>`,nvOnde(x.local,x.pag),`<small>Exames: ${nvTxEx(x.P)}</small>${x.reg?`<small>${x.reg.status==="enviado"?"Enviada":"Registrado"} em ${br(x.reg.em)}</small>`:""}`,`${nvZap(i,e==="enviada"?"Reenviar":"WhatsApp")}${nvLigar(x.tel)}${e==="chamar"?`<button class="nv-b leve" data-nv="adiar" data-i="${i}">Em 30 dias</button><button class="nv-b leve" data-nv="nao" data-i="${i}">Não quer</button>`:""}`); },"Ninguém nesta situação com este filtro.")}</section>`;
+  <section class="nv-corpo">${nvLista("ch",L,x=>{ const i=nvGuarda(x); return nvLinha(IC[x.g],`${nvNome(x.P)}<small>${esc(x.why)}</small>`,nvOnde(x.local,x.pag),`<small>Exames: ${nvTxEx(x.P)}</small>${x.reg?`<small>${x.reg.status==="enviado"?"Enviada":"Registrado"} em ${br(x.reg.em)}</small>`:""}`,`${nvZap(i,e==="enviada"?"Reenviar":"WhatsApp")}${nvLigar(x.tel)}${e==="chamar"?`<button class="nv-b leve" data-nv="adiar" data-i="${i}">Em 30 dias</button><button class="nv-b leve" data-nv="nao" data-i="${i}">Não quer</button>`:""}`,"",nvVer(x.nome,nvTexto(x))); },"Ninguém nesta situação com este filtro.")}</section>`;
 }
 
 /* ---------- 3. Cirurgias ---------- */
@@ -369,6 +404,6 @@ document.addEventListener("click",async e=>{ const t=e.target.closest("[data-pg]
 
 /* ---------- Ligações ---------- */
 document.addEventListener("click",e=>{ const t=e.target.closest("[data-nv]"); if(!t) return; const x=_nvItens[+t.dataset.i]; if(!x) return;
-  if(t.dataset.nv==="msg") return nvFolhaMsg(x); if(t.dataset.nv==="adiar") return nvStatus(x,"adiado"); if(t.dataset.nv==="nao"&&confirmar("Tirar este paciente da lista de chamadas?")) return nvStatus(x,"nao_enviar"); });
+  if(t.dataset.nv==="aniv") return nvFolhaAniv(x); if(t.dataset.nv==="msg") return nvFolhaMsg(x); if(t.dataset.nv==="adiar") return nvStatus(x,"adiado"); if(t.dataset.nv==="nao"&&confirmar("Tirar este paciente da lista de chamadas?")) return nvStatus(x,"nao_enviar"); });
 const NV_TELAS={painel:telaAgendaCheia,whats:telaWhats,chamar:telaChamar,cirurgias:telaCirurgias,injecoes:telaInjecoes,pac:telaPacientes,decisoes:telaDecisoes,pagamentos:telaPagamentos};
 function nvDepois(){ document.body.dataset.nv=S.tab==="chamar"?"whats":S.tab; const n=$("#nFila"); if(n){ try{ n.textContent=nvFila().length||""; }catch(e){ console.error(e); } } document.querySelectorAll(".tabs button").forEach(b=>{ if(S.tab==="chamar"&&b.dataset.tab==="whats") b.setAttribute("aria-current","page"); }); }
