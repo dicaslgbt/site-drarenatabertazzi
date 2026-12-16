@@ -10,7 +10,7 @@
 <meta name="theme-color" content="#163f78">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Marcellus&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Marcellus&family=Source+Serif+4:opsz,wght@8..60,600&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="/controle/lente.js"></script>
 <style>
@@ -621,6 +621,7 @@ details.sy-d>summary small{font-weight:400;color:var(--soft);font-size:.8rem;dis
 .exg .exg-r{color:#8a93a3}
 .ex-trat{border:1px solid var(--line);background:#f6f7f9;border-radius:6px;font:inherit;font-size:.72rem;font-weight:600;color:var(--soft);padding:1px 6px;cursor:pointer}.ex-trat:hover{border-color:var(--accent);color:var(--accent)}
 </style>
+<link rel="stylesheet" href="/controle/novo.css">
 </head>
 <body>
 
@@ -664,8 +665,7 @@ details.sy-d>summary small{font-weight:400;color:var(--soft);font-size:.8rem;dis
 <!-- ============ APP ============ -->
 <div class="app hidden" id="vApp">
   <header class="top">
-    <img src="../img/simbolo.png" alt="">
-    <div class="t"><b>Controle de Pacientes</b><span class="t-sub">Dra. Renata Bertazzi · Retina e Catarata</span></div><span class="who" id="who"></span>
+    <img class="nv-logo" src="../img/logo-dra-renata-bertazzi-web.png" alt="Dra. Renata Bertazzi, Oftalmologia, Retina e Catarata"><div class="t"></div><span class="who" id="who"></span>
     <details class="menu" id="menuTop"><summary class="out"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg> Menu</summary>
       <div class="menu-p">
         <div class="menu-who" id="menuWho"></div>
@@ -675,18 +675,25 @@ details.sy-d>summary small{font-weight:400;color:var(--soft);font-size:.8rem;dis
         <button data-act="sync"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.3-4.9L4 8M4 4v4h4M4 13a8 8 0 0 0 14.3 4.9L20 16M20 20v-4h-4"/></svg><span>Sincronizar</span></button>
         <small>Consulta</small>
         <button data-tab="lentes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg><span>Simulador de lentes</span></button>
+        <small>Telas anteriores</small>
+        <button data-tab="painelant"><span>Painel anterior</span></button>
+        <button data-tab="semana"><span>Semana por local</span></button>
+        <button data-tab="proc"><span>Procedimentos e quadros</span><b id="nProc"></b></button>
+        <button data-tab="exames"><span>Exames (triagem)</span><b id="nEx"></b></button>
+        <button data-tab="cont"><span>Contatos, Natal e aniversários</span><b id="nAniv"></b></button>
+        <button data-tab="cadastro"><span>Cadastro de pacientes</span></button>
         <small>Site</small>
         <button data-tab="recados"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg><span>Recados e dúvidas</span><b id="nRec"></b></button>
         <hr><button id="bOut" class="sair"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M10 16l-4-4 4-4M6 12h10"/></svg><span>Sair</span></button>
       </div></details>
   </header>
   <nav class="tabs" aria-label="Seções">
-    <button data-tab="painel" aria-current="page"><svg viewBox="0 0 24 24"><rect x="3.5" y="4" width="7" height="7" rx="2"/><rect x="13.5" y="4" width="7" height="4" rx="2"/><rect x="13.5" y="11" width="7" height="9" rx="2"/><rect x="3.5" y="14" width="7" height="6" rx="2"/></svg>Painel</button>
-    <button data-tab="semana"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>Semana</button>
-    <button data-tab="proc"><svg viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M8.5 12.5l2.2 2.2 4.8-4.8"/></svg>Procedimentos<b class="tab-badge" id="nProc"></b></button>
+    <button data-tab="painel" aria-current="page"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>Agenda cheia</button>
+    <button data-tab="whats"><svg viewBox="0 0 24 24"><path d="M4 20l1.3-4A8 8 0 1 1 8 18.7z"/><path d="M9 10h6M9 13h4"/></svg>WhatsApp<b class="tab-badge" id="nFila"></b></button>
+    <button data-tab="cirurgias"><svg viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/><path d="M19 3v4M17 5h4"/></svg>Cirurgias</button>
+    <button data-tab="injecoes"><svg viewBox="0 0 24 24"><path d="M18 3l3 3M19.500 4.500l-4 4M13 6l5 5M15 8l-8 8H5v-2l8-8M5 16l-2 4"/></svg>Injeções</button>
     <button data-tab="pac"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c.8-3.4 3.2-5.2 6-5.2s5.2 1.8 6 5.2"/><circle cx="17" cy="9" r="2.4"/><path d="M16 14.8c2.4.2 4.2 1.8 5 4.6"/></svg>Pacientes</button>
-    <button data-tab="exames"><svg viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/><path d="M19 3v4M17 5h4"/></svg>Exames<b class="tab-badge" id="nEx"></b></button>
-    <button data-tab="cont"><svg viewBox="0 0 24 24"><path d="M4 20h16M5 20v-7h14v7M8 13V10M12 13V9M16 13V10"/><path d="M8 7.5c-.8-1-.2-2 0-2.5.2.5.8 1.5 0 2.5zM12 6.5c-.8-1-.2-2 0-2.5.2.5.8 1.5 0 2.5zM16 7.5c-.8-1-.2-2 0-2.5.2.5.8 1.5 0 2.5z"/></svg>Contatos<b class="tab-badge" id="nAniv"></b></button>
+    <button data-tab="decisoes"><svg viewBox="0 0 24 24"><path d="M4 20V4M4 20h16M8 16v-4M12 16V8M16 16v-6"/></svg>Decisões</button>
   </nav>
   <main id="main"></main>
   <button class="fab" id="fab">+ Nova indicação</button>
@@ -817,7 +824,7 @@ async function carregar(){
     if(r.error&&!S.semTelCol&&/telefone/.test(r.error.message||"")){ S.semTelCol=true; k--; continue; } if(r.error||!r.data) break; at=at.concat(r.data); if(r.data.length<1000) break; } S.atend=at;
   const aq=await sb.from("aquecimentos").select("*").order("em"); S.aquec=aq.error?[]:(aq.data||[]);
   const cp=await sb.from("contatos_prefs").select("*"); S.cprefs={}; (cp.data||[]).forEach(x=>{ S.cprefs[x.paciente_id]=x; });
-  await carregaExLemb();
+  await carregaExLemb(); await nvCarregaLog();
   const rc=await sb.from("recados_site").select("*").order("criado_em",{ascending:false}).limit(500); S.recados=rc.error?null:(rc.data||[]);
   const sc=await sb.from("sincronizacoes").select("*").order("em",{ascending:false}).limit(30); S.syncs=sc.data||[]; S.ultSync=S.syncs.find(x=>(x.origem||"eyecare")==="eyecare")||null;
   const nrr=await sb.from("proc_nao_realizados").select("*").order("criado_em",{ascending:false}).limit(1000); S.nr=nrr.error?null:(nrr.data||[]);
@@ -1085,16 +1092,17 @@ document.addEventListener("input",e=>{ if(e.target.id==="ctBusca"){ S.ctBusca=e.
 function render(){
   if(S.tab==="ind") S.tab=tabDoFiltro();
   if({cir:1,trat:1,laser:1}[S.tab]){ S.procTipo={cir:"cirurgia",trat:"injecao",laser:"laser"}[S.tab]; S.procVista="quadro"; S.tab="proc"; }
-  if(!["agenda","repasse","lentes","painel","semana","proc","exames","cir","trat","laser","pac","recados","cont"].includes(S.tab)) S.tab=tabDoFiltro();
+  if(!["whats","chamar","cirurgias","injecoes","decisoes","painelant","cadastro","agenda","repasse","lentes","painel","semana","proc","exames","cir","trat","laser","pac","recados","cont"].includes(S.tab)) S.tab=tabDoFiltro();
   document.querySelectorAll(".tabs button").forEach(b=>b.setAttribute("aria-current", b.dataset.tab===S.tab?"page":"false"));
-  const m=$("#main");
-  try{ m.innerHTML = ({agenda:telaAgenda, repasse:telaRepasse, lentes:telaLentes, recados:telaRecados, painel:telaPainel, semana:telaSemana, proc:telaProcs, exames:telaExames, cir:()=>telaPipe("cirurgia"), trat:()=>telaPipe("injecao"), laser:()=>telaPipe("laser"), pac:telaPac, cont:telaContatos}[S.tab])(); }catch(err){ console.error(err); m.innerHTML=`<div class="empty">Não consegui montar esta tela (${esc(err.message)}). Tente outra aba ou atualize a página.</div>`; }
+  const m=$("#main"); _nvItens=[];
+  try{ m.innerHTML = ({...NV_TELAS, painelant:telaPainel, cadastro:telaPac, agenda:telaAgenda, repasse:telaRepasse, lentes:telaLentes, recados:telaRecados, semana:telaSemana, proc:telaProcs, exames:telaExames, cir:()=>telaPipe("cirurgia"), trat:()=>telaPipe("injecao"), laser:()=>telaPipe("laser"), cont:telaContatos}[S.tab])(); }catch(err){ console.error(err); m.innerHTML=`<div class="empty">Não consegui montar esta tela (${esc(err.message)}). Tente outra aba ou atualize a página.</div>`; }
   if(S.tab==="repasse"&&$("#fRep")) $("#fRep").addEventListener("submit",async e=>{ e.preventDefault(); const v=$("#rVl").value.trim(); await salvar(sb.from("repasses").update({status:$("#rSt").value,recebido_em:$("#rDt").value||null,valor_recebido:v?parseFloat(v.replace(/\./g,"").replace(",",".")):null}).eq("id",S.repSel),"Repasse atualizado ✔"); });
   if(S.tab==="lentes"){ const f=$("#frLentes"); const envia=()=>{ try{ f.contentWindow.postMessage({tipo:"precos",rows:S.precos,tabela:(S.fLocal||"").startsWith("ICOG")||!S.fLocal?"ICOG":"padrao"},"*"); }catch(e){} }; f.addEventListener("load",envia); envia(); }
   { const ano=anoAtual(), na=aniversariantes(0).filter(x=>!prefDe(x.c.k).nao_enviar&&prefDe(x.c.k).aniv_ano!==ano&&telIntl(x.c.tel)).length; const ba=$("#nAniv"); if(ba) ba.textContent=na||""; }
   { try{ const ne=pacientesExames().filter(P=>P.sit==="enviar").length; const be=$("#nEx"); if(be) be.textContent=ne||""; }catch(e){} }
   { const np=procsRealizados(POS_DIAS).filter(x=>prontoContato(x)&&!x.pos?.contato_em).length+procsAgendados().filter(x=>x.data<hojeISO()).length; const bp=$("#nProc"); if(bp) bp.textContent=np||""; }
   const nr=(S.recados||[]).filter(r=>r.status==="novo").length; const nb=$("#nRec"); if(nb) nb.textContent=nr?`${nr} novo${nr>1?"s":""}`:"";
+  nvDepois();
   m.insertAdjacentHTML("beforeend", `<p class="footnote">Dados protegidos · acesso restrito à equipe · ${S.pacientes.length} pacientes cadastrados</p>`);
 }
 
@@ -2652,9 +2660,9 @@ function classificaEx(P){
   const emCiclo=cs.some(c=>c.tipo!=="cirurgia"&&c.etapa==="em_tratamento"&&statusTrat(c).estado!=="pausa");
   return {g,sinais,emCiclo,tratada:retina,facoData:faco?faco.data_realizado:null};
 }
-function pacientesExames(){
-  const at=(S.atend||[]); const sig=at.length+"|"+exLemb().length+"|"+Object.keys(S.exConds||{}).length+"|"+Object.keys(S.pacCid||{}).length+"|"+S.casos.length;
-  if(S._exC&&S._exC.sig===sig) return S._exC.v;
+function pacientesExames(todos){
+  const at=(S.atend||[]); const ch=todos?"_exT":"_exC", sig=hojeISO()+"|"+at.length+"|"+exLemb().length+"|"+Object.keys(S.exConds||{}).length+"|"+Object.keys(S.pacCid||{}).length+"|"+S.casos.length;
+  if(S[ch]&&S[ch].sig===sig&&S[ch].at===at&&S[ch].l===S.exLemb) return S[ch].v;
   const h=hojeISO(), M={};
   at.forEach(a=>{ const k=chaveNome(a.paciente); if(!k) return; const P=M[k]||(M[k]={k,nome:a.paciente,vis:[],fut:[],tel:null,nasc:null});
     if(a.telefone&&!P.tel) P.tel=a.telefone; if(a.nascimento&&!P.nasc) P.nasc=a.nascimento; if(String(a.paciente||"").length>P.nome.length) P.nome=a.paciente;
@@ -2662,12 +2670,12 @@ function pacientesExames(){
     if(a.status==="FINISHED") P.vis.push(a); });
   const L=exLemb(), out=[];
   Object.values(M).forEach(P=>{ if(!P.vis.length) return; P.vis.sort((x,y)=>x.data.localeCompare(y.data)); const ult=P.vis.at(-1);
-    P.conv=ehPlano(ult.plano); if(!P.conv&&!ehPart(ult.plano)) return;
-    P.plano=P.conv?ult.plano:"Particular"; P.local=ult.local; P.base=ult.data; P.idade=idadeDe(P.nasc);
+    P.conv=ehPlano(ult.plano); if(!todos&&!P.conv&&!ehPart(ult.plano)) return;
+    P.plano=P.conv?ult.plano:ehPart(ult.plano)?"Particular":"Convênio não informado"; P.local=ult.local; P.base=ult.data; P.idade=idadeDe(P.nasc);
     const comEx=[...P.vis].reverse().find(a=>nomesExames(a).length); P.exData=comEx?comEx.data:null;
     P.exames=comEx?[...new Set(P.vis.filter(a=>a.data===comEx.data).flatMap(nomesExames))]:[];
     P.todosEx=[...new Set(P.vis.flatMap(nomesExames))];
-    Object.assign(P,classificaEx(P)); if(!P.conv&&!EX_PART.includes(P.g)&&!(P.g==="idoso"&&P.idade>=70)) return; // particular só nos grupos de retina grave e 70+ sem catarata
+    Object.assign(P,classificaEx(P)); if(!todos&&!P.conv&&!EX_PART.includes(P.g)&&!(P.g==="idoso"&&P.idade>=70)) return; // particular só nos grupos de retina grave e 70+ sem catarata
     const G=EX_G[P.g];
     P.sug=G.ex.map(e=>({e,novo:!P.todosEx.includes(e)}));
     P.prazo=P.g==="retdiab"?(P.tratada?90:180):P.g==="poscir"?(P.facoData&&desde(P.facoData)<=365?180:365):["checkup","idoso","has"].includes(P.g)?335:G.dias; // sem fator de risco: lembrete aos 11 meses
@@ -2682,7 +2690,7 @@ function pacientesExames(){
       P.abord=!P.todosEx.length?"nunca":P.diasAt>=365?"retorno10":(P.g!=="poscir"&&P.diasAt>=330)?"onze":P.falta<=0?"vencido":P.novos.length?"incompleto":null; }
     P.sit = P.emCiclo?"ciclo" : P.fut.length?"marcado" : P.lemb?.status==="nao_enviar"?"nao" : P.lemb?.status==="adiado"&&P.lemb.adiar_ate>h?"adiado" : P.lemb?.status==="enviado"?"enviado" : P.falta<=0?"enviar" : P.falta<=30?"breve" : "emdia";
     out.push(P); });
-  S._exC={sig,v:out}; return out;
+  S[ch]={sig,at,l:S.exLemb,v:out}; return out;
 }
 function exFiltroClin(base){
   const env=f=>base.filter(P=>P.sit==="enviar"&&f(P)).length;
@@ -2770,12 +2778,12 @@ function blocoResultado(){
 async function marcaExame(P,status,extra){
   const row={paciente:P.k,nome:P.nome,base_data:P.base,status,em:hojeISO(),por:S.user?.email||null,...(extra||{})};
   if(!S.exSemTabela){ const r=await sb.from("exames_lembretes").insert(row); if(!r.error){ await carregaExLemb(); render(); toast(status==="enviado"?"Lembrete registrado ✔":status==="adiado"?"Adiado por 30 dias":"Não enviar ✔"); return; } S.exSemTabela=true; }
-  const L=exLemb(); L.push(row); try{ localStorage.setItem("exLemb",JSON.stringify(L)); }catch(e){} S.exLemb=L; S._exC=null; render(); toast("Registrado neste aparelho ✔");
+  const L=exLemb(); L.push(row); try{ localStorage.setItem("exLemb",JSON.stringify(L)); }catch(e){} S.exLemb=L; S._exC=S._exT=null; render(); toast("Registrado neste aparelho ✔");
 }
 async function carregaExLemb(){ const r=await sb.from("exames_lembretes").select("*").order("criado_em",{ascending:false}).limit(5000); if(r.error){ S.exSemTabela=true; S.exLemb=null; } else { S.exSemTabela=false; S.exLemb=r.data||[]; }
   const c=await sb.from("paciente_condicoes").select("*"); S.exConds=c.error?null:Object.fromEntries((c.data||[]).map(x=>[x.paciente,x]));
   let pc=[]; for(let k=0;k<20;k++){ const q=await sb.from("paciente_cid").select("nome,cids,esf_min").range(k*1000,k*1000+999); if(q.error||!q.data) break; pc=pc.concat(q.data); if(q.data.length<1000) break; }
-  S.pacCid=Object.fromEntries(pc.map(x=>[chaveNome(x.nome),{cids:x.cids||[],esf:x.esf_min==null?null:Number(x.esf_min)}])); S._exC=null; }
+  S.pacCid=Object.fromEntries(pc.map(x=>[chaveNome(x.nome),{cids:x.cids||[],esf:x.esf_min==null?null:Number(x.esf_min)}])); S._exC=S._exT=null; }
 // Tratamento Sr./Sra. pelo primeiro nome (a equipe pode corrigir no paciente)
 const NOMES_F=new Set("ALICE BEATRIZ RAQUEL ISABEL ISABEL ESTER ESTHER RUTH RUTE MIRIAM MIRIAN CARMEM CARMEN LURDES LOURDES MERCEDES IRACI IRACY NOEMI NOEMIA INES LIZ LUZ NEIDE CLEIDE ZELI DIRCE CLARICE BERENICE EUNICE DENISE IVONE MARLENE IRENE ROSIMEIRE ROSEMEIRE ELIZABETH ELISABETH ELISABETE ELIZABETE SIMONE JAQUELINE JACQUELINE MICHELE MICHELLE GISELE GISELLE YASMIN JASMIN KAREN KELLY SUELY SUELI NELI NELY ODETE IVETE ELIETE MARILENE DAIANE ROSANGELA ABIGAIL RAQUEL HELOISA ADELIA IOLANDA SOLANGE ROSE ROSI ROSY GLADYS DORIS LUCILENE LUZIA EDILEUSA NILCE ALCIONE CREUZA ZULEIDE ESMERALDA MARIZE MARISE HELOIZE ELOISE ELISE DOLORES LAIS SIRLEY DORACY HELLEN HELEN MARLY CONSUELO DOMINGAS LILLIAN LILIAN DEBORAH DEBORA INGRED INGRID GUIOMAR NICOLE HEMILLY YASMIM DYRCE CORACI JURACY MARLE LENILSE GRAZIELE GLEYCE KETLYN LORANNY ALINY SOLENI CELENI NAIDES EIDES LALISSE JOSENY IRANI ELIECY SUENNE MARIANNE RAYANNE PABLLYNE HALYNE KAROLLYNE GABRIELLY DAYSE DEISE NEUSA NAIR ZILAH SARAH SARA LEAH MIRIAM EDNA MARLI MARLY SHIRLEY SHIRLEI CLEIDE".split(" "));
 const NOMES_M=new Set("JONNY JHONNY JHONY JOHNNY WESLEY JUSLEY DAUVESLEY WELLINGTON JOSE JOAO LUCA LUKA JOSUA JOSHUA NOA BATISTA BAPTISTA SAMUEL DANIEL MANUEL MANOEL GABRIEL RAFAEL MIGUEL ISRAEL EZEQUIEL NATANAEL ABEL JOEL NOEL ARIEL ADRIEL UZIEL CARMELITA_M".split(" "));
@@ -2843,7 +2851,7 @@ function folhaExImport(){
         for(let i=0;i<linhas.length;i+=200){ const r=await sb.from("paciente_condicoes").upsert(linhas.slice(i,i+200)); if(r.error){ local=true; break; } ok+=Math.min(200,linhas.length-i); }
         if(local){ let o={}; try{ o=JSON.parse(localStorage.getItem("exConds")||"{}"); }catch(err){} linhas.forEach(l=>o[l.paciente]=l.condicoes); try{ localStorage.setItem("exConds",JSON.stringify(o)); }catch(err){} toast(`${linhas.length} pacientes salvos neste aparelho ✔`); }
         else { await carregaExLemb(); toast(`${ok} pacientes com diagnóstico salvos ✔`); }
-        S._exC=null; render(); });
+        S._exC=S._exT=null; render(); });
     }catch(err){ out.innerHTML=`<div class="msg err">${esc(err.message)}</div>`; } });
 }
 function folhaExCond(P){
@@ -2855,7 +2863,7 @@ function folhaExCond(P){
     const r=await sb.from("paciente_condicoes").upsert({paciente:P.k,nome:P.nome,condicoes:v,atualizado_em:new Date().toISOString(),por:S.user?.email||null});
     if(r.error){ let o={}; try{ o=JSON.parse(localStorage.getItem("exConds")||"{}"); }catch(err){} o[P.k]=v; try{ localStorage.setItem("exConds",JSON.stringify(o)); }catch(err){} toast("Salvo neste aparelho ✔"); }
     else { await carregaExLemb(); toast("Condições salvas ✔"); }
-    S._exC=null; render(); });
+    S._exC=S._exT=null; render(); });
 }
 
 function telaRepasse(){
@@ -3506,15 +3514,15 @@ async function acao(act, el){
   if(act==="ex-na"){ const P=pacientesExames().find(x=>x.k===el.dataset.k); if(!P) return; const c=el.dataset.c; const v=[...new Set([...exCond(P.k).filter(x=>x!==c),"nao:"+c])];
     const r=await sb.from("paciente_condicoes").upsert({paciente:P.k,nome:P.nome,condicoes:v,atualizado_em:new Date().toISOString(),por:S.user?.email||null});
     if(r.error){ let o={}; try{ o=JSON.parse(localStorage.getItem("exConds")||"{}"); }catch(e){} o[P.k]=v; try{ localStorage.setItem("exConds",JSON.stringify(o)); }catch(e){} } else await carregaExLemb();
-    S._exC=null; render(); toast("Marcado: não se aplica · o paciente foi reclassificado"); return; }
+    S._exC=S._exT=null; render(); toast("Marcado: não se aplica · o paciente foi reclassificado"); return; }
   if(act==="ex-pseudo"){ const P=pacientesExames().find(x=>x.k===el.dataset.k); if(!P) return; const v=[...new Set([...exCond(P.k).filter(x=>x!=="catarata"),"pseudo"])];
     const r=await sb.from("paciente_condicoes").upsert({paciente:P.k,nome:P.nome,condicoes:v,atualizado_em:new Date().toISOString(),por:S.user?.email||null});
     if(r.error){ let o={}; try{ o=JSON.parse(localStorage.getItem("exConds")||"{}"); }catch(e){} o[P.k]=v; try{ localStorage.setItem("exConds",JSON.stringify(o)); }catch(e){} } else await carregaExLemb();
-    S._exC=null; render(); toast("Marcado: já operou catarata · foi para Pós-catarata"); return; }
+    S._exC=S._exT=null; render(); toast("Marcado: já operou catarata · foi para Pós-catarata"); return; }
   if(act==="ex-sexo"){ const P=pacientesExames().find(x=>x.k===el.dataset.k); if(!P) return; const novo=sexoDe(P)==="f"?"sexo_m":"sexo_f"; const v=[...exCond(P.k).filter(x=>!/^sexo_/.test(x)),novo];
     const r=await sb.from("paciente_condicoes").upsert({paciente:P.k,nome:P.nome,condicoes:v,atualizado_em:new Date().toISOString(),por:S.user?.email||null});
     if(r.error){ let o={}; try{ o=JSON.parse(localStorage.getItem("exConds")||"{}"); }catch(e){} o[P.k]=v; try{ localStorage.setItem("exConds",JSON.stringify(o)); }catch(e){} } else await carregaExLemb();
-    S._exC=null; render(); toast(novo==="sexo_f"?"Tratamento: Sra.":"Tratamento: Sr."); return; }
+    S._exC=S._exT=null; render(); toast(novo==="sexo_f"?"Tratamento: Sra.":"Tratamento: Sr."); return; }
   if(act==="ex-import") return folhaExImport();
   if(act==="ex-cond"){ const P=pacientesExames().find(x=>x.k===el.dataset.k); if(P) folhaExCond(P); return; }
   if(act==="pos-confirmar"){ const x=achaProc(el.dataset.key); const row={confirmado_em:iso(hoje()),atualizado_por:S.user?.email||null};
@@ -3661,8 +3669,9 @@ async function sair(){ await sb.auth.signOut(); S.pacientes=[];S.casos=[];S.sess
 $("#bOut").addEventListener("click", sair); $("#dOut").addEventListener("click", sair);
 
 sb.auth.onAuthStateChange((ev, session)=>{ if(ev==="PASSWORD_RECOVERY"){ modoSenha=true; mostrar("vPass"); } if(ev==="SIGNED_OUT") mostrar("vLogin"); });
-sb.auth.getSession().then(({data})=>entrar(data.session));
+window.addEventListener("DOMContentLoaded",()=>sb.auth.getSession().then(({data})=>entrar(data.session)));
 
 </script>
+<script src="/controle/novo.js"></script>
 </body>
 </html>
