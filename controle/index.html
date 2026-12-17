@@ -621,7 +621,7 @@ details.sy-d>summary small{font-weight:400;color:var(--soft);font-size:.8rem;dis
 .exg .exg-r{color:#8a93a3}
 .ex-trat{border:1px solid var(--line);background:#f6f7f9;border-radius:6px;font:inherit;font-size:.72rem;font-weight:600;color:var(--soft);padding:1px 6px;cursor:pointer}.ex-trat:hover{border-color:var(--accent);color:var(--accent)}
 </style>
-<link rel="stylesheet" href="/controle/novo.css?v=4">
+<link rel="stylesheet" href="/controle/novo.css?v=5">
 </head>
 <body>
 
@@ -671,17 +671,12 @@ details.sy-d>summary small{font-weight:400;color:var(--soft);font-size:.8rem;dis
         <div class="menu-who" id="menuWho"></div>
         <small>Prontuário e financeiro</small>
         <button data-tab="agenda"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><span>Agenda do prontuário</span></button>
-        <button data-tab="repasse"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6.5 9.5v5M17.5 9.5v5"/></svg><span>Repasse das clínicas</span></button>
+        <button data-tab="repasse"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6.5 9.5v5M17.5 9.5v5"/></svg><span>Conferir extratos</span></button>
         <button data-act="sync"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.3-4.9L4 8M4 4v4h4M4 13a8 8 0 0 0 14.3 4.9L20 16M20 20v-4h-4"/></svg><span>Sincronizar</span></button>
         <small>Consulta</small>
         <button data-tab="lentes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg><span>Simulador de lentes</span></button>
-        <small>Telas anteriores</small>
-        <button data-tab="painelant"><span>Painel anterior</span></button>
-        <button data-tab="semana"><span>Semana por local</span></button>
-        <button data-tab="proc"><span>Procedimentos e quadros</span><b id="nProc"></b></button>
-        <button data-tab="exames"><span>Exames (triagem)</span><b id="nEx"></b></button>
-        <button data-tab="cont"><span>Contatos, Natal e aniversários</span><b id="nAniv"></b></button>
-        <button data-tab="cadastro"><span>Cadastro de pacientes</span></button>
+        <small>Contatos</small>
+        <button data-tab="cont"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M5 20v-7h14v7M8 13v-3M12 13V9M16 13v-3"/></svg><span>Natal, aniversários e exportar</span><b id="nAniv"></b></button>
         <small>Site</small>
         <button data-tab="recados"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg><span>Recados e dúvidas</span><b id="nRec"></b></button>
         <hr><button id="bOut" class="sair"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M10 16l-4-4 4-4M6 12h10"/></svg><span>Sair</span></button>
@@ -732,9 +727,8 @@ const ETAPAS_EXE = [
 ];
 const ETAPA_LABEL = {indicado:"Nova indicação",orcamento:"Orçamento/guia enviado",aguardando:"Aguardando resposta",duvida:"Em dúvida · aquecendo",fechado:"Fechado",agendado:"Agendado",realizado:"Realizado",pos_op:"Pós-operatório",finalizado:"Alta",em_tratamento:"Em tratamento",desistiu:"Perdido / não fará"};
 const ABERTAS = ["indicado","orcamento","aguardando","duvida"];
-const AQUECER_DIAS = 7; // em dúvida: um contato (vídeo/conteúdo) por semana
+// em dúvida: um contato (vídeo/conteúdo) por semana
 // Prazo para considerar convênio "travado" (dias desde o envio da guia sem fechar)
-const PRAZO_CONVENIO = 15, PRAZO_PARTICULAR = 3;
 // Injeções/laser: lembrete D+20, vencimento D+30
 const LEMBRAR_DIAS = 14, VENCE_DIAS = 30, PAUSA_DIAS = 60;
 
@@ -751,7 +745,6 @@ const diff = (a,b) => Math.round((a-b)/86400000);
 const desde = s => s ? diff(hoje(), parse(s)) : null;
 const br = s => { if(!s) return "—"; const [y,m,d]=String(s).slice(0,10).split("-"); return `${d}/${m}/${y.slice(2)}`; };
 const dm = s => s ? br(s).slice(0,5) : "—";
-const plural = (n,s,p) => `${n} ${n===1?s:p}`;
 const nomeCurto = n => { const p=String(n||"").toLowerCase().split(/\s+/).filter(Boolean).map(w=>w.length>2?w[0].toUpperCase()+w.slice(1):w); return p.length>3?[p[0],p[1],p[p.length-1]].join(" "):p.join(" "); };
 const moeda = v => v==null||v==="" ? "" : Number(v).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
 function toast(t){ const el=document.createElement("div"); el.className="toast"; el.textContent=t; document.body.appendChild(el); setTimeout(()=>el.remove(),2600); }
@@ -765,24 +758,9 @@ const pacOf = c => S.pacientes.find(p=>p.id===c.paciente_id) || {nome:"?"};
 const pagLabel = c => c.pagamento==="particular" ? "Particular" : (c.convenio || "Convênio");
 const ehConv = c => c.pagamento==="convenio";
 function chipPag(c){ return `<span class="chip ${ehConv(c)?"conv":"part"}">${esc(pagLabel(c))}</span>`; }
-function chipInt(c){ const i=INTERESSE[c.interesse||"medio"]; return `<button class="chip ${i[1]}" data-int="${c.id}" title="Toque para mudar o interesse">● ${i[0]}</button>`; }
 
 /* ================= Regras ================= */
 // Situação de uma indicação aberta: o que precisa ser feito e se está atrasada
-function situacaoInd(c){
-  if (c.etapa==="duvida"){ const u=ultAquec(c), d=u?desde(u):null; const n=aquecDe(c).length;
-    if (d!==null && d>=AQUECER_DIAS) return {nivel:"warn", txt:`Em dúvida · ${d} dias sem contato · enviar um conteúdo`};
-    return {nivel:"", txt:`Em dúvida · ${n?plural(n,"conteúdo enviado","conteúdos enviados")+" · último "+dm(u):"nenhum conteúdo enviado ainda"}`}; }
-  const dEt = desde([c.etapa_desde, c.etapa==="indicado"?c.data_indicacao:null].filter(Boolean).sort().at(-1)||null), dInd = desde(c.data_indicacao || c.criado_em);
-  const dEnv = desde(c.orcamento_em);
-  if (c.etapa==="indicado" && dEt!==null && dEt>3) return {nivel:"warn", txt:`Há ${plural(dEt,"dia","dias")} sem ${ehConv(c)?"enviar a guia":"enviar orçamento"}`};
-  if (["orcamento","aguardando"].includes(c.etapa) && ehConv(c) && dEnv!==null && dEnv>PRAZO_CONVENIO)
-    return {nivel:"late", txt:`Convênio parado há ${dEnv} dias · conferir documentos/autorização`};
-  if (["orcamento","aguardando"].includes(c.etapa) && !ehConv(c) && dEnv!==null && dEnv>PRAZO_PARTICULAR)
-    return {nivel:"warn", txt:`Orçamento sem resposta há ${dEnv} dias · fazer contato`};
-  if (c.etapa==="fechado" && c.tipo==="cirurgia" && dEt!==null && dEt>7) return {nivel:"warn", txt:`Fechado há ${dEt} dias e ainda sem data`};
-  return {nivel:"", txt: dInd!==null ? `Indicado há ${plural(dInd,"dia","dias")}` : ""};
-}
 
 // Injeção/laser: aplicações do ciclo atual, D+20 (lembrar) e D+30 (vence)
 function statusTrat(c){
@@ -820,7 +798,7 @@ async function carregar(){
   S.pos=ps.data||[]; S.modelos=md.data||[]; S.precos=tp.data||[]; S.orcs=oc.data||[];
   const rp=await sb.from("repasses").select("*").order("periodo_fim",{ascending:false}); { const a=rp.data||[]; S.reps=a.filter(r=>r.formato!=="Total"); S.repTot=a.filter(r=>r.formato==="Total"); }
   let ri=[]; for(let k=0;k<50;k++){ const r=await sb.from("repasse_itens").select("*").range(k*1000,k*1000+999); if(r.error||!r.data) break; ri=ri.concat(r.data); if(r.data.length<1000) break; } S.repItens=ri;
-  const colsAt="id,data,inicio,local,unidade,paciente,paciente_id,nascimento,plano,itens,tipo,status,descricao";
+  const colsAt="sincronizado_em,id,data,inicio,local,unidade,paciente,paciente_id,nascimento,plano,itens,tipo,status,descricao";
   let at=[]; S.semTelCol=false; for(let k=0;k<50;k++){ let r=await sb.from("atendimentos").select(S.semTelCol?colsAt:colsAt+",telefone").range(k*1000,k*1000+999);
     if(r.error&&!S.semTelCol&&/telefone/.test(r.error.message||"")){ S.semTelCol=true; k--; continue; } if(r.error||!r.data) break; at=at.concat(r.data); if(r.data.length<1000) break; } S.atend=at;
   const aq=await sb.from("aquecimentos").select("*").order("em"); S.aquec=aq.error?[]:(aq.data||[]);
@@ -835,67 +813,8 @@ async function carregar(){
 async function salvar(prom, ok){ const {error} = await prom; if(error){ toast("Não foi possível salvar: "+error.message); return false; } if(ok) toast(ok); await carregar(); render(); return true; }
 
 /* ================= Cartões ================= */
-function cardInd(c){
-  const p=pacOf(c), st=situacaoInd(c);
-  const idx=ETAPAS_IND.findIndex(e=>e[0]===c.etapa);
-  let prox = idx>=0 && idx<ETAPAS_IND.length-1 ? ETAPAS_IND[idx+1] : null;
-  if(prox&&prox[0]==="duvida") prox=ETAPAS_IND[idx+2];
-  return `<div class="item card-dd ${st.nivel}" data-card="${c.id}">
-    <div class="row"><span class="grip" data-grip="${c.id}" title="Arraste para mudar de etapa" aria-hidden="true">⠿</span><div class="name"><button data-pac="${p.id}">${esc(nomeCurto(p.nome))}</button></div>${c.etapa==="fechado"?"":chipInt(c)}</div>
-    <div class="row meta"><span class="chip blue">${TIPO_LABEL[c.tipo]}</span>${chipPag(c)}${c.local?`<span class="chip">${esc(c.local)}</span>`:""}</div>
-    ${c.procedimento||c.olho?`<div class="meta"><b style="color:var(--ink)">${esc(c.procedimento||"")}</b>${c.olho?" · "+esc(c.olho):""}${c.valor?` · ${moeda(c.valor)}`:""}</div>`:""}
-    ${linhaLenteCard(c)}
-    ${st.txt?`<div class="row"><span class="chip ${st.nivel==="late"?"late":st.nivel==="warn"?"warn":""}">${esc(st.txt)}</span></div>`:""}
-    ${(()=>{ const o=orcDoCaso(c); return o?`<div class="meta">💰 Orçamento ${o.enviado_em?"enviado "+dm(o.enviado_em):"salvo"} · ${o.opcoes.length} opç${o.opcoes.length>1?"ões":"ão"} · ${moeda(Math.min(...o.opcoes.map(x=>x.vista)))}–${moeda(Math.max(...o.opcoes.map(x=>x.vista)))}/olho${o.escolhida?` · escolheu ${esc(o.escolhida)}`:""}</div>`:""; })()}
-    <div class="row" style="justify-content:space-between">${contato(p.telefone)}
-      <span class="actions">${c.etapa==="duvida"?`<button class="btn small okb" data-act="aquecer" data-id="${c.id}">📲 Aquecer</button>`:""}${!ehConv(c)||c.tipo==="cirurgia"?`<button class="btn small ghost" data-act="orcamento" data-id="${c.id}">💰 ${orcDoCaso(c)?"Novo orçamento":"Orçamento"}</button>`:""}${prox&&c.etapa!=="fechado"&&!(prox[0]==="orcamento"&&!ehConv(c))?`<button class="btn small" data-act="mover-ind" data-id="${c.id}" data-to="${prox[0]}">→ ${prox[0]==="orcamento"?(ehConv(c)?"Guia enviada":"Orçamento enviado"):prox[1]}</button>`:""}<button class="btn small ghost" data-act="menu" data-id="${c.id}" aria-label="Mais opções">⋯</button></span></div>
-  </div>`;
-}
 
-function cardExe(c){
-  const p=pacOf(c), meta=ETAPAS_EXE.find(e=>e[0]===c.etapa), dEt=desde(c.etapa_desde);
-  const parado = meta && meta[3] && dEt!==null && dEt>meta[3];
-  const idx=ETAPAS_EXE.findIndex(e=>e[0]===c.etapa);
-  let prox = idx>=0 && idx<ETAPAS_EXE.length-1 ? ETAPAS_EXE[idx+1] : null;
-  if(c.data_realizado && c.etapa!=="finalizado") prox = ["finalizado","Alta"];
-  const info = c.etapa==="agendado"&&c.data_agendada ? (()=>{const d=diff(parse(c.data_agendada),hoje()); return `📅 ${br(c.data_agendada)} · ${d>=0?`em ${plural(d,"dia","dias")}`:`há ${-d} dias`}`;})()
-    : c.data_realizado ? `Operado em ${br(c.data_realizado)}` : c.fechado_em ? `Fechado em ${br(c.fechado_em)}` : "";
-  return `<div class="item card-dd ${parado?"warn":""}" data-card="${c.id}">
-    <div class="row"><span class="grip" data-grip="${c.id}" aria-hidden="true">⠿</span><div class="name"><button data-pac="${p.id}">${esc(nomeCurto(p.nome))}</button></div>${chipPag(c)}</div>
-    <div class="meta"><b style="color:var(--ink)">${esc(c.procedimento||"Cirurgia")}</b>${c.olho?" · "+esc(c.olho):""}${c.local?" · "+esc(c.local):""}</div>
-    ${linhaLenteCard(c)}
-    ${info?`<div class="meta">${info}</div>`:""}
-    ${c.etapa==="fechado"&&!c.data_agendada&&!c.data_realizado?`<div class="row"><span class="chip warn">Sem data · marcar no centro cirúrgico</span></div>`:""}
-    ${(["realizado","pos_op"].includes(c.etapa)||c.data_realizado)?blocoPosCard(c):(dEt!==null&&dEt>=0&&c.etapa!=="agendado"?`<div class="row"><span class="chip ${parado?"warn":""}">${dEt===0?"Entrou hoje nesta etapa":`Há ${plural(dEt,"dia","dias")} nesta etapa`}</span></div>`:"")}
-    <div class="row" style="justify-content:space-between">${contato(p.telefone)}
-      <span class="actions">${prox?`<button class="btn small" data-act="mover-exe" data-id="${c.id}" data-to="${prox[0]}">→ ${prox[1]}</button>`:""}<button class="btn small ghost" data-act="menu" data-id="${c.id}" aria-label="Mais opções">⋯</button></span></div>
-  </div>`;
-}
 
-function cardTrat(c){
-  const st=statusTrat(c), p=pacOf(c);
-  const cls = {late:"late",lembrar:"warn",primeira:"warn",avaliar:"info",agendado:"okc",ok:"okc",fim:"",pausa:""}[st.estado];
-  const chip = {late:"late",lembrar:"warn",primeira:"warn",avaliar:"blue",agendado:"ok",ok:"ok",fim:"",pausa:""}[st.estado];
-  const linhas = Array.from({length:st.total},(_,i)=>{
-    const s=st.doCiclo.find(x=>x.numero===i+1);
-    if(s&&s.data_realizada) return `<li class="done ed" data-eds="${s.id}" title="Toque para editar a data"><span>${i+1}ª ✎</span><b>${br(s.data_realizada)}</b></li>`;
-    if(s&&s.data_prevista) return `<li class="sched ed" data-eds="${s.id}" title="Toque para editar a data"><span>${i+1}ª ✎</span><b>📅 ${br(s.data_prevista)}</b></li>`;
-    return `<li><span>${i+1}ª</span><b>—</b></li>`;
-  }).join("");
-  return `<div class="item ${cls}">
-    <div class="row"><div class="name"><button data-pac="${p.id}">${esc(nomeCurto(p.nome))}</button></div><span class="chip ${chip}">${esc(st.rotulo)}</span></div>
-    <div class="row meta"><span class="chip blue">${TIPO_LABEL[c.tipo]}</span>${c.olho?`<span class="chip">${esc(c.olho)}</span>`:""}${chipPag(c)}${c.local?`<span class="chip">${esc(c.local)}</span>`:""}${st.ciclo>1?`<span class="chip">Ciclo ${st.ciclo}</span>`:""}</div>
-    <ol class="apps">${linhas}</ol>
-    ${(()=>{ const pd=["finalizado","desistiu"].includes(c.etapa)?[]:pendProntuario(c); return pd.length?`<div class="row pront-pend"><span class="chip warn">📋 Prontuário: ${c.tipo==="laser"?"laser":"aplicação"} em ${pd.map(d=>br(d).slice(0,5)).join(", ")} ainda não lançad${c.tipo==="laser"?"o":"a"}</span><button class="btn small okb" data-act="reg-hist" data-id="${c.id}" data-data="${pd[0]}">+ Lançar ${br(pd[0]).slice(0,5)}</button></div>`:""; })()}
-    ${st.ultima&&!["fim","avaliar"].includes(st.estado)?`<div class="meta">Última aplicação <b style="color:var(--ink)">${br(st.ultima)}</b> · agendar a partir de: <b>${dm(iso(st.lembrar))}</b> · vence D+30: <b>${dm(iso(st.vence))}</b></div>`:""}
-    ${st.avisado?`<span class="chip sage">✔ Paciente avisado em ${br(c.ultimo_contato)} · falta agendar</span>`:""}
-    ${c.obs?`<div class="meta">📝 ${esc(c.obs)}</div>`:""}
-    <div class="row" style="justify-content:space-between">${contato(p.telefone)}
-      <span class="actions">${st.estado==="fim"?"":st.estado==="avaliar"
-        ?`<button class="btn small" data-act="ciclo" data-id="${c.id}">Novo ciclo</button><button class="btn small ghost" data-act="finalizar" data-id="${c.id}">Finalizar</button>`
-        :`${["late","lembrar"].includes(st.estado)&&!st.avisado?`<button class="btn small ghost" data-act="avisei" data-id="${c.id}">Avisei o paciente</button>`:""}<button class="btn small ghost" data-act="agendar" data-id="${c.id}">Agendar</button><button class="btn small okb" data-act="aplicar" data-id="${c.id}">Registrar aplicação</button>`}</span></div>
-  </div>`;
-}
 
 /* ================= Contatos, aniversários e Natal ================= */
 const MSG_PADRAO = {
@@ -1023,22 +942,9 @@ function telaContatos(){
       <li>No computador, abra <b>contacts.google.com</b> com a conta Google do celular do WhatsApp Business.</li>
       <li>Clique em <b>Importar</b> e escolha o arquivo baixado.</li>
       <li>Em poucos minutos os contatos aparecem no celular e no WhatsApp Business. As etiquetas do WhatsApp (Cirurgia, Injeção…) continuam sendo marcadas no próprio app.</li></ol></details></div>`;
-  // Lista
-  const busca=buscaPaciente(S.ctBusca||""), q=(S.ctBusca||"").trim(), achados=busca.res;
-  const fmtTel=t=>{ const f=fones(t)[0]; if(!f) return ""; const x=f.replace(/^55(?=\d{10,11}$)/,""); return x.length===11?`(${x.slice(0,2)}) ${x.slice(2,7)}-${x.slice(7)}`:x.length===10?`(${x.slice(0,2)}) ${x.slice(2,6)}-${x.slice(6)}`:f; };
-  const idade=n=>{ if(!n) return ""; const h=parse(hojeISO()), d=parse(n); let a=h.getFullYear()-d.getFullYear(); if(h<new Date(h.getFullYear(),d.getMonth(),d.getDate())) a--; return a+" anos"; };
-  const pLista=`<div class="panel" style="margin-bottom:14px"><div class="panel-h"><h3>🔎 Quem é este paciente?</h3><span class="sub">busque pelo telefone (ou parte dele) ou pelo nome</span></div>
-    <input id="ctBusca" type="search" inputmode="search" placeholder="Ex.: 99275-8319 ou Maria" value="${esc(S.ctBusca||"")}" style="width:100%;margin:6px 0 4px;font-size:1.05rem">
-    ${achados.map(c=>{ const p=prefDe(c.k); const ult=c.ult?`último atendimento ${br(c.ult)}`:""; return `<div class="tk-row"><div class="inj-nome"><b>${esc(nomeTitulo(c.nome))}</b>
-      <small><b style="color:var(--accent)">${esc([...c.locais].join(" · ")||"—")}</b>${ult?" · "+ult:""}</small>
-      <small>${fmtTel(c.tel)||"sem telefone"}${c.nasc?" · nasc. "+br(c.nasc)+" ("+idade(c.nasc)+")":""}${c.cad?" · indicação no portal":""}</small>
-      ${c.procs&&c.procs.length?`<small>${c.procs.slice(-3).map(x=>CLASSE_LBL[x.cl][0]+" "+br(x.data)+" ("+esc(x.local||"")+")").join(" · ")}</small>`:""}</div>
-      <div class="inj-acts">${contato(c.tel)}${c.k?`<label class="sub" style="display:flex;gap:4px;align-items:center"><input type="checkbox" data-ctopt="${esc(c.k)}" ${p.nao_enviar?"checked":""}> não enviar</label>`:""}</div></div>`; }).join("")}
-    ${busca.mais?`<p class="sub">Mostrando os primeiros 30. Digite mais do nome ou do número.</p>`:""}
-    ${q&&!achados.length?`<div class="empty">${busca.porTel?"Nenhum paciente com esse telefone na agenda nem no cadastro.":"Nenhum paciente encontrado."}</div>`:""}</div>`;
-  return `<div class="page-h"><div><h2>Contatos e aniversários</h2><p class="sub">Pacientes da agenda (EyecareBI + Amigo)</p></div></div>${aviso}
+  return `<div class="page-h"><div><h2>Natal, aniversários e contatos</h2><p class="sub">Pacientes da agenda (EyecareBI + Amigo)</p></div></div>${aviso}
     <div class="kpis"><div class="kpi"><b>${cs.length}</b><span>pacientes</span></div><div class="kpi"><b>${comTel}</b><span>com telefone</span></div><div class="kpi"><b>${comNasc}</b><span>com data de nascimento</span></div><div class="kpi"><b>${aniversariantes(0).length}</b><span>aniversariantes hoje</span></div></div>
-    ${pLista}${pAniv}${pNatal}${pExp}`;
+    ${pAniv}${pNatal}${pExp}`;
 }
 
 // .vcf (vCard 3.0)
@@ -1087,84 +993,25 @@ document.addEventListener("click",async e=>{
 document.addEventListener("change",e=>{
   if(e.target.id==="xLoc"){ S.expLoc=e.target.value; render(); } else if(e.target.id==="xProc"){ S.expProc=e.target.value; render(); } else if(e.target.id==="xNovos"){ S.expNovos=e.target.checked; render(); }
 });
-document.addEventListener("submit",e=>{ if(e.target.id==="fQuem"){ e.preventDefault(); S.ctBusca=$("#pnBusca").value; S.tab="cont"; render(); window.scrollTo(0,0); const el=$("#ctBusca"); if(el) el.focus(); } });
 document.addEventListener("input",e=>{ if(e.target.id==="ctBusca"){ S.ctBusca=e.target.value; clearTimeout(S._ctT); S._ctT=setTimeout(()=>{ const pos=e.target.selectionStart; render(); const el=$("#ctBusca"); if(el){ el.focus(); el.setSelectionRange(pos,pos); } },250); } });
 
 /* ================= Telas ================= */
 function render(){
-  if(S.tab==="ind") S.tab=tabDoFiltro();
-  if({cir:1,trat:1,laser:1}[S.tab]){ S.procTipo={cir:"cirurgia",trat:"injecao",laser:"laser"}[S.tab]; S.procVista="quadro"; S.tab="proc"; }
-  if(!["whats","chamar","cirurgias","injecoes","decisoes","pagamentos","painelant","cadastro","agenda","repasse","lentes","painel","semana","proc","exames","cir","trat","laser","pac","recados","cont"].includes(S.tab)) S.tab=tabDoFiltro();
+  S.tab={cir:"cirurgias",trat:"injecoes",laser:"injecoes",proc:"cirurgias",ind:"cirurgias"}[S.tab]||S.tab;
+  const TELAS={...NV_TELAS, agenda:telaAgenda, repasse:telaRepasse, lentes:telaLentes, recados:telaRecados, cont:telaContatos}; if(!TELAS[S.tab]) S.tab="painel";
   document.querySelectorAll(".tabs button").forEach(b=>b.setAttribute("aria-current", b.dataset.tab===S.tab?"page":"false"));
   const m=$("#main"); _nvItens=[];
-  try{ m.innerHTML = ({...NV_TELAS, painelant:telaPainel, cadastro:telaPac, agenda:telaAgenda, repasse:telaRepasse, lentes:telaLentes, recados:telaRecados, semana:telaSemana, proc:telaProcs, exames:telaExames, cir:()=>telaPipe("cirurgia"), trat:()=>telaPipe("injecao"), laser:()=>telaPipe("laser"), cont:telaContatos}[S.tab])(); }catch(err){ console.error(err); m.innerHTML=`<div class="empty">Não consegui montar esta tela (${esc(err.message)}). Tente outra aba ou atualize a página.</div>`; }
+  try{ m.innerHTML = TELAS[S.tab](); }catch(err){ console.error(err); m.innerHTML=`<div class="empty">Não consegui montar esta tela (${esc(err.message)}). Tente outra aba ou atualize a página.</div>`; }
   if(S.tab==="repasse"&&$("#fRep")) $("#fRep").addEventListener("submit",async e=>{ e.preventDefault(); const v=$("#rVl").value.trim(); await salvar(sb.from("repasses").update({status:$("#rSt").value,recebido_em:$("#rDt").value||null,valor_recebido:v?parseFloat(v.replace(/\./g,"").replace(",",".")):null}).eq("id",S.repSel),"Repasse atualizado ✔"); });
   if(S.tab==="lentes"){ const f=$("#frLentes"); const envia=()=>{ try{ f.contentWindow.postMessage({tipo:"precos",rows:S.precos,tabela:(S.fLocal||"").startsWith("ICOG")||!S.fLocal?"ICOG":"padrao"},"*"); }catch(e){} }; f.addEventListener("load",envia); envia(); }
   { const ano=anoAtual(), na=aniversariantes(0).filter(x=>!prefDe(x.c.k).nao_enviar&&prefDe(x.c.k).aniv_ano!==ano&&telIntl(x.c.tel)).length; const ba=$("#nAniv"); if(ba) ba.textContent=na||""; }
-  { try{ const ne=pacientesExames().filter(P=>P.sit==="enviar").length; const be=$("#nEx"); if(be) be.textContent=ne||""; }catch(e){} }
-  { const np=procsRealizados(POS_DIAS).filter(x=>prontoContato(x)&&!x.pos?.contato_em).length+procsAgendados().filter(x=>x.data<hojeISO()).length; const bp=$("#nProc"); if(bp) bp.textContent=np||""; }
   const nr=(S.recados||[]).filter(r=>r.status==="novo").length; const nb=$("#nRec"); if(nb) nb.textContent=nr?`${nr} novo${nr>1?"s":""}`:"";
   nvDepois();
   m.insertAdjacentHTML("beforeend", `<p class="footnote">Dados protegidos · acesso restrito à equipe · ${S.pacientes.length} pacientes cadastrados</p>`);
 }
 
-function barras(lista){ const max=Math.max(1,...lista.map(x=>x[1])); return `<div class="funnel">${lista.map(([t,n,go,cls])=>`<button class="fn" ${go?`data-goto="${go}"`:""}><span>${esc(t)}</span><i class="${cls||""}" style="width:${Math.max(3,Math.round(n/max*100))}%"></i><b>${n}</b></button>`).join("")}</div>`; }
 
-function fasesPainel(){
-  const vivos = S.casos.filter(c=>!["finalizado","desistiu"].includes(c.etapa) && noLocal(c));
-  const cir = vivos.filter(c=>c.tipo==="cirurgia"), inj = vivos.filter(c=>c.tipo!=="cirurgia");
-  const alInd = c=>{ const n=situacaoInd(c).nivel; return n==="late"?2:n==="warn"?1:0; };
-  const alTrat = c=>{ const s=statusTrat(c); if(s.estado==="late") return 2; if(s.estado==="lembrar"&&!s.avisado) return 1; if(s.estado==="primeira"&&desde(c.etapa_desde)>7) return 1; return 0; };
-  const estTrat = c=>statusTrat(c).estado;
-  return [
-    {id:"c1", trilha:"cir", nome:"Indicado", sub:"enviar orçamento/guia", casos:cir.filter(c=>c.etapa==="indicado"), al:alInd, card:cardInd},
-    {id:"c2", trilha:"cir", nome:"Orçamento enviado", sub:"aguardando resposta", casos:cir.filter(c=>["orcamento","aguardando","duvida"].includes(c.etapa)), al:alInd, card:cardInd},
-    {id:"c3", trilha:"cir", nome:"Fechado", sub:"falta agendar", casos:cir.filter(c=>c.etapa==="fechado"), al:alInd, card:cardExe},
-    {id:"c4", trilha:"cir", nome:"Agendado", sub:"data marcada", casos:cir.filter(c=>c.etapa==="agendado").sort((a,b)=>(a.data_agendada||"").localeCompare(b.data_agendada||"")), al:()=>0, card:cardExe},
-    {id:"c5", trilha:"cir", nome:"Operado", sub:"pós-op até a alta", casos:cir.filter(c=>["realizado","pos_op"].includes(c.etapa)), al:()=>0, card:cardExe},
-    {id:"i1", trilha:"inj", nome:"Indicado", sub:"enviar orçamento/guia", casos:inj.filter(c=>c.etapa==="indicado"), al:alInd, card:cardInd},
-    {id:"i2", trilha:"inj", nome:"Aguardando", sub:"resposta / autorização", casos:inj.filter(c=>["orcamento","aguardando","duvida"].includes(c.etapa)), al:alInd, card:cardInd},
-    {id:"i3", trilha:"inj", nome:"1ª aplicação", sub:"fechado · agendar", casos:inj.filter(c=>!ABERTAS.includes(c.etapa)&&estTrat(c)==="primeira"), al:alTrat, card:cardTrat},
-    {id:"i4", trilha:"inj", nome:"Em ciclo", sub:"D+14 agendar · D+30 vence", casos:inj.filter(c=>!ABERTAS.includes(c.etapa)&&["ok","lembrar","late","agendado"].includes(estTrat(c))), al:alTrat, card:cardTrat},
-    {id:"i5", trilha:"inj", nome:"Ciclo concluído", sub:"reavaliar novo ciclo", casos:inj.filter(c=>!ABERTAS.includes(c.etapa)&&estTrat(c)==="avaliar"), al:()=>0, card:cardTrat},
-  ].map(f=>{ const ord=f.casos.map(c=>[c,f.al(c)]).sort((a,b)=>b[1]-a[1]); return {...f, ord, red:ord.filter(x=>x[1]===2).length, amb:ord.filter(x=>x[1]===1).length}; });
-}
 function noLocal(c){ return !S.fLocal || (S.fLocal==="sem" ? !c.local : c.local===S.fLocal); }
-function blocoInjecoes(){
-  const lista = S.casos.filter(c=>c.tipo!=="cirurgia" && noLocal(c) && !ABERTAS.includes(c.etapa) && !["finalizado","desistiu"].includes(c.etapa))
-    .map(c=>[c,statusTrat(c)]).filter(([,s])=>s.estado!=="fim");
-  const ordem={late:0,lembrar:1,primeira:2,agendado:3,ok:4,avaliar:5,pausa:6};
-  const f=S.fInj||null;
-  let vis = f ? lista.filter(([,s])=>s.estado===f) : lista.filter(([,s])=>["late","lembrar","primeira"].includes(s.estado));
-  vis.sort((a,b)=>ordem[a[1].estado]-ordem[b[1].estado] || (a[1].vence||0)-(b[1].vence||0));
-  const n=e=>lista.filter(([,s])=>s.estado===e).length;
-  const sit=(c,s)=>{
-    if(s.estado==="late") return `<span class="fl late">Vencida há ${s.dU-(c.intervalo_dias||VENCE_DIAS)} d</span>`;
-    if(s.estado==="lembrar") return `<span class="fl warn">Agendar · vence ${dm(iso(s.vence))}</span>`;
-    if(s.estado==="primeira") return `<span class="fl warn">1ª a agendar</span>`;
-    if(s.estado==="agendado") return `<span class="fl ok">Agendada ${dm(s.agendada.data_prevista)}</span>`;
-    if(s.estado==="pausa") return `<span class="fl">Em pausa · ${s.dU} d</span>`;
-    if(s.estado==="avaliar") return `<span class="fl blue">Ciclo completo</span>`;
-    return `<span class="fl ok">Em dia · vence ${dm(iso(s.vence))}</span>`;
-  };
-  const tel=p=>{ const fo=fones(p.telefone)[0]; if(!fo) return ""; const i=fo.length<=11?"55"+fo:fo; return `<a class="btn small ghost wa" href="https://wa.me/${i}" target="_blank" rel="noopener">WhatsApp</a>`; };
-  const acts=(c,s)=> s.estado==="pausa" ? `<button class="btn small" data-act="agendar" data-id="${c.id}">Retomar</button><button class="btn small ghost" data-act="finalizar" data-id="${c.id}">Encerrar</button>`
-    : s.estado==="avaliar" ? `<button class="btn small" data-act="ciclo" data-id="${c.id}">Novo ciclo</button><button class="btn small ghost" data-act="finalizar" data-id="${c.id}">Alta</button>`
-    : `${s.estado==="agendado"?"":`<button class="btn small ghost" data-act="agendar" data-id="${c.id}">Agendar</button>`}<button class="btn small okb" data-act="aplicar" data-id="${c.id}">Registrar</button>`;
-  const linhas = vis.map(([c,s])=>{ const p=pacOf(c); return `<div class="inj-row ${s.estado}">
-    <div class="inj-sit">${sit(c,s)}</div>
-    <div class="inj-nome"><button class="linklike" data-pac="${p.id}">${esc(nomeCurto(p.nome))}</button><small>${TIPO_LABEL[c.tipo]}${c.olho?" "+esc(c.olho):""} · ${Math.min(s.feitas.length+1,s.total)}ª de ${s.total} · ${esc(pagLabel(c))}${c.local?" · "+esc(c.local):""}${s.ultima?` · última ${dm(s.ultima)}`:""}</small></div>
-    <div class="inj-acts">${tel(p)}${acts(c,s)}</div>
-  </div>`; }).join("");
-  const chip=(k,cls,t)=>`<button class="fl ${cls} fchip ${f===k?"on":""}" data-finj="${k}">${n(k)} ${t}</button>`;
-  const tit={late:"Vencidas",lembrar:"Agendar (3ª semana)",primeira:"1ª a agendar",agendado:"Agendadas",ok:"Em dia",avaliar:"Ciclo completo",pausa:"Em pausa"};
-  return `<div class="inj-box">
-    <div class="panel-h"><h3>💉 Injeções e laser ${f?"· "+tit[f]:"a vencer"}</h3>${f?`<button class="linkbtn" data-finj="${f}">Voltar ao resumo ✕</button>`:`<button class="linkbtn" data-goto="trat">Ver todas →</button>`}</div>
-    <div class="resumo-hoje">${chip("late","late","vencidas")}${chip("lembrar","warn","agendar (3ª semana)")}${chip("primeira","warn","1ª a agendar")}${chip("agendado","ok","agendadas")}${chip("ok","ok","em dia")}${chip("avaliar","blue","ciclo completo")}${chip("pausa","","em pausa")}</div>
-    <div class="sub" style="font-size:.78rem">Toque num número para ver a lista.</div>
-    <div class="inj-list">${linhas||'<div class="empty">Ninguém aqui. 👏</div>'}</div>
-  </div>`;
-}
 const AGENDA = {1:[["OA Palmas","Manhã e tarde"]],2:[["OA Paraíso","Dia todo"]],3:[["ICOG Palmas","Manhã"],["OPUS","Tarde"]],4:[["ICOG Porto","Dia todo"]],5:[["OPUS","Manhã"],["OA Palmas","Tarde"]]};
 // Dias oficiais de atendimento por clínica (para o Repasse). Editável na tela; guardado no aparelho.
 const DIAS_OF_PADRAO={"OA Palmas":[1,5],"OA Paraíso":[2],"ICOG Palmas":[3],"OPUS":[3,5],"ICOG Porto":[4]};
@@ -1180,142 +1027,8 @@ function metaExPlano(){ const v=Number(localStorage.getItem("metaExPlano")); ret
 const ehPart=c=>/PARTIC/i.test(c||"");
 const ehPlano=c=>!!(c&&String(c).trim()&&String(c).trim()!=="—"&&!ehPart(c));
 function itOficial(i){ return ehOficial(locItem(i),i.data); }
-const GRUPOS = [
-  ["atrasada","🔴 Atrasadas","passaram de 30 dias sem aplicar"],
-  ["aplicar","💉 Aplicações marcadas para este dia",""],
-  ["primeira","🆕 Agendar 1ª aplicação","fechados que ainda não começaram"],
-  ["agendar","📞 Agendar próxima aplicação","entraram na 3ª semana após a última"],
-  ["cirdia","👁️ Cirurgias marcadas para este dia",""],
-  ["ciragendar","🗓️ Cirurgias fechadas a agendar",""],
-  ["cobrar","📄 Cobrar convênio / orçamento","indicações paradas"],
-  ["reavaliar","🔁 Ciclo concluído · reavaliar","decidir novo ciclo ou alta"],
-];
-function diasSemana(){
-  const d=[]; let x=hoje(); while(d.length<5){ const w=x.getDay(); if(w>=1&&w<=5) d.push(new Date(x)); x=addDias(x,1); } return d;
-}
-function tarefasSemana(){
-  const h=hoje(), dias=diasSemana(), fim=dias[4];
-  const out=[], pausa=[], antigas=[];
-  for(const c of S.casos){
-    if(["finalizado","desistiu"].includes(c.etapa)) continue;
-    if(ABERTAS.includes(c.etapa)){
-      const si=situacaoInd(c); const ctt=c.ultimo_contato&&desde(c.ultimo_contato)<7;
-      const idade=desde(c.etapa_desde||c.data_indicacao||c.criado_em)??0;
-      if(idade>PAUSA_DIAS) antigas.push({c,g:"antiga",txt:`${ETAPA_LABEL[c.etapa]} há ${idade} dias${c.local?" · "+c.local:""}`});
-      else if(si.nivel && !ctt) out.push({c,g:"cobrar",txt:si.txt,nivel:si.nivel});
-      continue;
-    }
-    if(c.tipo==="cirurgia"){
-      if(c.etapa==="fechado") out.push({c,g:"ciragendar",txt:`Fechado há ${desde(c.etapa_desde)??"?"} dias`});
-      if(c.etapa==="agendado"&&c.data_agendada){ const dt=parse(c.data_agendada); if(dt>=h&&dt<=fim) out.push({c,g:"cirdia",data:dt,txt:`Cirurgia ${br(c.data_agendada)}`}); }
-      continue;
-    }
-    const st=statusTrat(c), prox=`${Math.min(st.feitas.length+1,st.total)}ª de ${st.total}`;
-    if(st.estado==="pausa"){ pausa.push({c,st}); continue; }
-    if(st.estado==="agendado"){ const dt=parse(st.agendada.data_prevista);
-      if(dt<h) out.push({c,g:"atrasada",txt:`Estava marcada para ${br(st.agendada.data_prevista)} · ${prox}`,st});
-      else if(dt<=fim) out.push({c,g:"aplicar",data:dt,txt:`${prox} · marcada ${dm(st.agendada.data_prevista)}`,st});
-      continue; }
-    if(st.estado==="late") out.push({c,g:"atrasada",txt:`${st.dU} dias da última (${dm(st.ultima)}) · ${prox}`,st});
-    else if(st.estado==="lembrar"&&!st.avisado) out.push({c,g:"agendar",txt:`Última ${dm(st.ultima)} · fazer até ${dm(iso(st.vence))} · ${prox}`,st});
-    else if(st.estado==="primeira") out.push({c,g:"primeira",txt:`Fechado ${c.fechado_em?br(c.fechado_em):""}`,st});
-    else if(st.estado==="avaliar") out.push({c,g:"reavaliar",txt:`Ciclo ${st.ciclo} completo · última ${dm(st.ultima)}`,st});
-  }
-  const porDia=dias.map(()=>[]), semLocal=[];
-  for(const t of out){
-    let i=-1;
-    if(t.data) i=dias.findIndex(d=>diff(d,t.data)===0);
-    else if(t.c.local) i=dias.findIndex(d=>(AGENDA[d.getDay()]||[]).some(([l])=>l===t.c.local));
-    if(i<0){ if(!t.c.local) semLocal.push(t); else if(t.data) {} else semLocal.push(t); continue; }
-    porDia[i].push(t);
-  }
-  return {dias,porDia,semLocal,pausa,antigas};
-}
-function linhaTarefa(t){
-  const c=t.c, p=pacOf(c);
-  const f=fones(p.telefone)[0]; const wa=f?`<a class="btn small ghost wa" href="https://wa.me/${f.length<=11?"55"+f:f}" target="_blank" rel="noopener">WhatsApp</a>`:"";
-  let acts="";
-  if(["atrasada","agendar","primeira"].includes(t.g)) acts=`${t.g==="agendar"?`<button class="btn small ghost" data-act="avisei" data-id="${c.id}">Avisei</button>`:""}<button class="btn small" data-act="agendar" data-id="${c.id}">Agendar</button><button class="btn small okb" data-act="aplicar" data-id="${c.id}">Registrar</button>`;
-  else if(t.g==="aplicar") acts=`<button class="btn small okb" data-act="aplicar" data-id="${c.id}">Registrar</button>`;
-  else if(t.g==="reavaliar") acts=`<button class="btn small" data-act="ciclo" data-id="${c.id}">Novo ciclo</button><button class="btn small ghost" data-act="finalizar" data-id="${c.id}">Alta</button>`;
-  else if(t.g==="cobrar") acts=`<button class="btn small ghost" data-act="cobrei" data-id="${c.id}">Cobrei</button><button class="btn small ghost" data-act="menu" data-id="${c.id}">Mover</button>`;
-  else if(t.g==="antiga") acts=`<button class="btn small ghost" data-act="mover-ind" data-to="desistiu" data-id="${c.id}">Perdido</button><button class="btn small ghost" data-act="menu" data-id="${c.id}">Mover</button>`;
-  else acts=`<button class="btn small ghost" data-act="menu" data-id="${c.id}">Atualizar</button>`;
-  const det=[TIPO_LABEL[c.tipo]+(c.olho?" "+c.olho:"")+(c.procedimento&&c.tipo==="cirurgia"?" · "+c.procedimento:""), pagLabel(c)].filter(Boolean).map(esc).join(" · ");
-  return `<div class="tk-row ${t.g}"><div class="inj-nome"><button class="linklike" data-pac="${p.id}">${esc(nomeCurto(p.nome))}</button><small>${det}</small><small class="tk-txt">${esc(t.txt||"")}</small></div><div class="inj-acts">${wa}${acts}</div></div>`;
-}
-function blocoTarefas(lista){
-  return GRUPOS.map(([g,t,sub])=>{ const it=lista.filter(x=>x.g===g); if(!it.length) return "";
-    return `<div class="tk-g"><div class="tk-gt">${t} <span class="count">${it.length}</span>${sub?`<small>${sub}</small>`:""}</div>${it.map(linhaTarefa).join("")}</div>`; }).join("");
-}
-function telaSemana(){
-  const W=tarefasSemana(); const sel=Math.min(S.dia||0,4); const dia=W.dias[sel];
-  const nome=d=>d.toLocaleDateString("pt-BR",{weekday:"short",day:"2-digit",month:"2-digit"}).replace(".","");
-  const strip=W.dias.map((d,i)=>{ const ag=AGENDA[d.getDay()]||[]; const n=W.porDia[i].length; const urg=W.porDia[i].filter(t=>t.g==="atrasada").length;
-    return `<button class="dia ${i===sel?"sel":""}" data-dia="${i}"><b>${i===0&&diff(d,hoje())===0?"Hoje · ":""}${nome(d)}</b>${ag.map(([l,p])=>`<span>${esc(l)} <small>${p}</small></span>`).join("")}<em class="fl ${urg?"late":n?"warn":"ok"}">${n?`${n} tarefa${n>1?"s":""}`:"livre"}${urg?` · ${urg} atrasada${urg>1?"s":""}`:""}</em></button>`; }).join("");
-  const ag=AGENDA[dia.getDay()]||[];
-  const doDia=W.porDia[sel];
-  const secoes=ag.map(([l,per])=>{ const it=doDia.filter(t=>t.c.local===l || (t.data&&!ag.some(([x])=>x===t.c.local)&&l===ag[0][0]));
-    return `<div class="tk-local"><h3>${per} · ${esc(l)} <span class="count">${it.length}</span></h3>${blocoTarefas(it)||'<div class="empty">Nenhuma tarefa para este local. 👏</div>'}</div>`; }).join("");
-  return `<div class="sec-head"><div><h2>Semana</h2><div class="sub">Tarefas por dia, de acordo com o local de atendimento</div></div><button class="btn" data-act="novo">+ Nova indicação</button></div>
-  <div class="dias">${strip}</div>
-  ${secoes}
-  ${W.semLocal.length?`<details class="panel resumo"><summary><b>Sem local definido</b> · ${W.semLocal.length} tarefas · edite o paciente e escolha o local</summary>${blocoTarefas(W.semLocal)}</details>`:""}
-  ${W.antigas.length?`<details class="panel resumo"><summary><b>🗂️ Indicações antigas</b> · ${W.antigas.length} paradas há mais de ${PAUSA_DIAS} dias · marque como Perdido ou mova</summary>${W.antigas.sort((a,b)=>(a.c.local||"").localeCompare(b.c.local||"")).map(linhaTarefa).join("")}</details>`:""}
-  ${W.pausa.length?`<details class="panel resumo"><summary><b>⏸️ Em pausa</b> · ${W.pausa.length} pacientes há mais de ${PAUSA_DIAS} dias sem aplicação</summary>${W.pausa.sort((a,b)=>a.st.dU-b.st.dU).map(({c,st})=>linhaTarefa({c,g:"pausa",txt:`${st.dU} dias sem aplicar · última ${br(st.ultima)} · ${st.feitas.length}/${st.total} feitas${c.local?" · "+c.local:""}`})).join("").replace(/data-act="menu" data-id="([^"]+)">Atualizar/g,'data-act="agendar" data-id="$1">Retomar</button><button class="btn small ghost" data-act="finalizar" data-id="$1">Encerrar')}</details>`:""}`;
-}
 
-function acaoImediata(){
-  const out=[];
-  for(const c of S.casos){
-    if(!noLocal(c) || !ehConv(c) || ["finalizado","desistiu"].includes(c.etapa)) continue;
-    if(ABERTAS.includes(c.etapa)){
-      const idade=desde(c.etapa_desde||c.data_indicacao||c.criado_em)??0, si=situacaoInd(c);
-      if(idade<=PAUSA_DIAS && si.nivel && !(c.ultimo_contato&&desde(c.ultimo_contato)<7)) out.push({c,g:"cobrar",txt:si.txt,peso:si.nivel==="late"?2:1});
-      continue;
-    }
-    if(c.tipo==="cirurgia"){ if(c.etapa==="fechado"&&(desde(c.etapa_desde)??0)>7) out.push({c,g:"ciragendar",txt:`Convênio liberado/fechado há ${desde(c.etapa_desde)} dias e sem data`,peso:2}); continue; }
-    const st=statusTrat(c), prox=`${Math.min(st.feitas.length+1,st.total)}ª de ${st.total}`;
-    if(st.estado==="late") out.push({c,g:"atrasada",txt:`Vencida · ${st.dU} dias da última (${dm(st.ultima)}) · ${prox}`,peso:3,st});
-    else if(st.estado==="agendado"&&parse(st.agendada.data_prevista)<hoje()) out.push({c,g:"atrasada",txt:`Estava marcada para ${br(st.agendada.data_prevista)} e não foi registrada · ${prox}`,peso:3,st});
-    else if(st.estado==="primeira"&&(desde(c.etapa_desde)??0)>7) out.push({c,g:"primeira",txt:`Fechado há ${desde(c.etapa_desde)} dias e a 1ª ainda não foi agendada`,peso:2,st});
-  }
-  return out.sort((a,b)=>b.peso-a.peso);
-}
-function blocoAcaoImediata(){
-  const L=acaoImediata(); if(!L.length) return `<div class="acao-box ok"><b>✔ Convênio em dia</b> · nenhuma injeção, cirurgia ou guia de convênio atrasada${S.fLocal?" neste local":""}.</div>`;
-  const tudo=S.acaoAberta===true, mostra=tudo?L:L.slice(0,5);
-  const n=g=>L.filter(x=>x.g===g).length;
-  return `<div class="acao-box"><div class="panel-h"><h3>🚨 Ação imediata · convênio <span class="count">${L.length}</span></h3></div>
-  <div class="resumo-hoje">${n("atrasada")?`<span class="fl late">${n("atrasada")} injeções vencidas</span>`:""}${n("primeira")?`<span class="fl warn">${n("primeira")} 1ª aplicação sem data</span>`:""}${n("ciragendar")?`<span class="fl warn">${n("ciragendar")} cirurgias sem data</span>`:""}${n("cobrar")?`<span class="fl warn">${n("cobrar")} guias paradas</span>`:""}</div>
-  <div class="inj-list">${mostra.map(linhaTarefa).join("")}</div>
-  ${L.length>5?`<button class="linkbtn" data-acaotg="1">${tudo?"Mostrar só os 5 mais urgentes ▲":`Ver todos os ${L.length} ▼`}</button>`:""}</div>`;
-}
 /* ===== Procedimentos do dia (do prontuário) para os contatos ===== */
-function blocoDia(){
-  const off=S.diaOff||0; const dt=addDias(hoje(),-off); const d=iso(dt);
-  const ats=(S.atend||[]).filter(a=>a.data===d&&a.status==="FINISHED"&&noLocalNome(a.local));
-  const grupos={cirurgia:[],injecao:[],laser:[]}; const vistos=new Set();
-  ats.forEach(a=>{ const k=classeItem(a.itens); if(!grupos[k]) return; const ch=k+"|"+chaveNome(a.paciente); if(vistos.has(ch)) return; vistos.add(ch); grupos[k].push(a); });
-  const tot=grupos.cirurgia.length+grupos.injecao.length+grupos.laser.length;
-  const linha=(a,k)=>{ const p=pacPorNome(a.paciente); const c=p?S.casos.find(x=>x.paciente_id===p.id&&x.tipo===k&&!["desistiu"].includes(x.etapa)):null;
-    const po=c?(k==="cirurgia"?S.pos.find(x=>x.caso_id===c.id&&!x.sessao_id):(()=>{ const ses=S.sessoes.find(x=>x.caso_id===c.id&&x.data_realizada===d); return ses?S.pos.find(x=>x.caso_id===c.id&&x.sessao_id===ses.id):null; })()):null;
-    const ses=c&&k!=="cirurgia"?S.sessoes.find(x=>x.caso_id===c.id&&x.data_realizada===d):null;
-    const lancado = c&&(k==="cirurgia"?c.data_realizado===d:!!ses);
-    const key=c?`${c.id}|${ses?ses.id:""}`:"";
-    let acts="";
-    if(!p) acts=`<span class="fl">sem cadastro no portal</span>`;
-    else if(!c) acts=`<button class="btn small ghost" data-pac="${p.id}">Abrir ficha</button>`;
-    else if(!lancado) acts=`<button class="btn small okb" data-act="reg-hist" data-id="${c.id}" data-data="${d}">+ Lançar no quadro</button>`;
-    else acts=`${po?.contato_em?`<span class="fl ok">✔ Contato ${dm(po.contato_em)}</span>`:`<button class="btn small ghost" data-act="pos-contato" data-key="${key}">Contato feito</button>`}${po?.whatsapp_em?`<span class="fl ok">✔ WhatsApp</span>`:`<button class="btn small okb" data-act="pos-whats" data-key="${key}">WhatsApp pós</button>`}`;
-    const item=String(a.itens||"").replace(/PCT-HM - |PCT-HOSP - |PAR - |TAXA DE INSTRUMENTADOR CIRÚRGICO \+ /gi,"").slice(0,70);
-    return `<div class="tk-row"><div class="inj-nome">${p?`<button class="linklike" data-pac="${p.id}">${esc(nomeCurto(p.nome))}</button>`:`<b>${esc(a.paciente)}</b>`}<small>${esc(item)} · ${esc(a.local)}${a.plano?" · "+esc(a.plano):""}</small>${k==="cirurgia"&&c&&chipLente(c)?`<div class="pos-st">${chipLente(c)}</div>`:""}</div><div class="inj-acts">${p?contato(p.telefone):""}${acts}</div></div>`; };
-  const bloco=(k,t)=>grupos[k].length?`<div class="tk-g"><div class="tk-gt">${t} <span class="count">${grupos[k].length}</span></div>${grupos[k].map(a=>linha(a,k)).join("")}</div>`:"";
-  const rot=off===0?"Hoje":off===1?"Ontem":dt.toLocaleDateString("pt-BR",{weekday:"short",day:"2-digit",month:"2-digit"});
-  return `<div class="inj-box dia-box"><div class="panel-h"><h3>📞 Procedimentos do dia · contatos</h3><div class="agsem-nav"><button class="rchip" data-diaoff="${off+1}" aria-label="Dia anterior">◀</button><b>${rot} · ${br(d).slice(0,5)}</b>${off>0?`<button class="rchip" data-diaoff="${off-1}" aria-label="Próximo dia">▶</button><button class="linkbtn" data-diaoff="0">Hoje</button>`:""}</div></div>
-    <div class="sub" style="margin-bottom:6px">Cirurgias, injeções e laser finalizados no prontuário (EyecareBI e Amigo) neste dia.</div>
-    ${tot?bloco("cirurgia","🔪 Cirurgias")+bloco("injecao","💉 Injeções")+bloco("laser","✨ Laser"):`<div class="empty">Nenhum procedimento finalizado no prontuário neste dia${off===0?" (a agenda de hoje atualiza na sincronização da noite)":""}.</div>`}</div>`;
-}
 function noLocalNome(l){ return !S.fLocal||S.fLocal===l; }
 /* ===== Em dúvida · aquecimento (vídeos e conteúdos para dar segurança) ===== */
 const SITE="https://www.drarenatabertazzi.com.br/";
@@ -1332,7 +1045,6 @@ const AQ_PADRAO=[
 ];
 const AQ_MSG="Olá, {nome}! Aqui é da equipe da Dra. Renata Bertazzi. Separamos este conteúdo para você conhecer melhor {tema} e decidir com tranquilidade:\n{link}\n\nSe surgir qualquer dúvida, é só nos chamar por aqui. Estamos à disposição!";
 const aquecDe=c=>(S.aquec||[]).filter(a=>a.caso_id===c.id);
-const ultAquec=c=>[c.ultimo_contato,c.etapa_desde,...aquecDe(c).map(a=>a.em)].filter(Boolean).sort().at(-1)||null;
 function conteudosAquec(c){
   const proprios=S.modelos.filter(m=>m.tipo==="aquecimento"&&(m.para==="todos"||m.para===c.tipo)).map(m=>({k:"m:"+m.id,nome:m.nome,link:m.link||"",texto:m.texto,proprio:true}));
   const sug=AQ_PADRAO.filter(x=>x.p(c)); const resto=AQ_PADRAO.filter(x=>!x.p(c));
@@ -1368,75 +1080,13 @@ function folhaModelosAquec(){
   $("#fmAq").addEventListener("submit",async e=>{ e.preventDefault(); const row={tipo:"aquecimento",nome:$("#aqNome").value.trim(),para:$("#aqPara").value,link:$("#aqLink").value.trim()||null,texto:$("#aqTexto").value.trim()||null};
     if(await salvar(sb.from("modelos").insert(row),"Conteúdo salvo ✔")) folhaModelosAquec(); });
 }
-function blocoAquecer(){
-  const lst=S.casos.filter(c=>c.etapa==="duvida"&&noLocal(c)).map(c=>({c,u:ultAquec(c)})).map(x=>({...x,d:x.u?desde(x.u):999})).sort((a,b)=>b.d-a.d);
-  if(!lst.length) return "";
-  const pend=lst.filter(x=>x.d>=AQUECER_DIAS);
-  return `<div class="panel" style="margin-bottom:14px"><div class="panel-h"><h3>💭 Em dúvida · aquecendo <span class="count">${lst.length}</span></h3><span class="sub">${pend.length?`<b>${pend.length} sem contato há ${AQUECER_DIAS}+ dias</b>`:"todos com contato nesta semana ✔"}</span></div>
-    ${lst.slice(0,6).map(x=>{ const p=pacOf(x.c); return `<div class="tk-row"><div class="inj-nome"><button data-pac="${p.id}">${esc(nomeCurto(p.nome))}</button><small>${TIPO_LABEL[x.c.tipo]} ${esc(x.c.procedimento||"")}${x.c.local?" · "+esc(x.c.local):""} · ${x.d>=999?"sem contato":x.d===0?"contato hoje":`último contato há ${x.d} dias`} · ${plural(aquecDe(x.c).length,"conteúdo","conteúdos")}</small></div><div class="inj-acts"><button class="btn small ${x.d>=AQUECER_DIAS?"okb":"ghost"}" data-act="aquecer" data-id="${x.c.id}">📲 Aquecer</button></div></div>`; }).join("")}</div>`;
-}
-function blocoAniversarios(){
-  const ano=anoAtual(), lst=aniversariantes(6).filter(x=>!S.fLocal||x.c.local===S.fLocal);
-  if(!lst.length) return "";
-  const hojeL=lst.filter(x=>x.em===0), falta=hojeL.filter(x=>!prefDe(x.c.k).nao_enviar&&prefDe(x.c.k).aniv_ano!==ano&&telIntl(x.c.tel));
-  const lin=x=>{ const c=x.c,p=prefDe(c.k),l=linkMsg(c,"aniversario"); const quando=x.em===0?"<b>hoje</b>":x.em===1?"amanhã":`${["dom","seg","ter","qua","qui","sex","sáb"][parse(x.dia).getDay()]} ${dm(x.dia)}`;
-    const ac=p.nao_enviar?`<span class="chip">não enviar</span>`:(p.aniv_ano===ano&&x.em===0)?`<span class="chip ok">✔ enviado</span>`:x.em>0?"":l?`<button class="btn small okb" data-ctaniv="${esc(c.k)}">🎉 Parabéns</button>`:`<span class="meta">sem telefone</span>`;
-    return `<div class="tk-row"><div class="inj-nome"><b>${esc(nomeTitulo(c.nome))}</b><small>${quando} · ${x.idade} anos · ${esc(c.local||"—")}</small></div><div class="inj-acts">${ac}</div></div>`; };
-  return `<div class="panel" style="margin-bottom:14px"><div class="panel-h"><h3>🎂 Aniversários da semana <span class="count">${lst.length}</span></h3><span class="sub">${hojeL.length?`${hojeL.length} hoje${falta.length?` · <b>${falta.length} para parabenizar</b>`:" · todos parabenizados ✔"}`:"nenhum hoje"}</span></div>
-    ${lst.slice(0,6).map(lin).join("")}${lst.length>6?`<button class="linkbtn" data-tab="cont" style="margin-top:6px">Ver todos os ${lst.length} →</button>`:`<button class="linkbtn" data-tab="cont" style="margin-top:6px">Contatos e aniversários →</button>`}</div>`;
-}
-function telaPainel(){
-  const h=hoje(); const F=fasesPainel();
-  const sel=S.fase?F.find(f=>f.id===S.fase):null;
-  const tile=f=>`<button class="fase ${f.id===S.fase?"sel":""}" data-fase="${f.id}"><b>${f.casos.length}</b><span class="fn1">${f.nome}</span><span class="fn2">${f.sub}</span>${f.red?`<em class="fl late">${f.red} atrasado${f.red>1?"s":""}</em>`:""}${f.amb?`<em class="fl warn">${f.amb} pedindo ação</em>`:""}${!f.red&&!f.amb?`<em class="fl ok">em dia</em>`:""}</button>`;
-  const abertas = S.casos.filter(c=>ABERTAS.includes(c.etapa) && noLocal(c));
-  const conv = abertas.filter(ehConv), part = abertas.filter(c=>!ehConv(c));
-  const porConv = [["Particular",part.length,"ind"],...CONVENIOS.map(cv=>[cv,conv.filter(c=>(c.convenio||"").toUpperCase()===cv).length,"ind"]),["Outros convênios",conv.filter(c=>!CONVENIOS.includes((c.convenio||"").toUpperCase())).length,"ind"]];
-  const porLocal = [...LOCAIS.map(l=>[l,abertas.filter(c=>c.local===l).length,"ind"]),["Sem local",abertas.filter(c=>!c.local).length,"ind"]];
-  const mesIni = new Date(h.getFullYear(), h.getMonth(), 1);
-  const apMes = S.sessoes.filter(s=>s.data_realizada && parse(s.data_realizada)>=mesIni).map(s=>[s,S.casos.find(c=>c.id===s.caso_id)]).filter(([,c])=>c&&noLocal(c)).sort((a,b)=>b[0].data_realizada.localeCompare(a[0].data_realizada));
-  const d = new Date().toLocaleDateString("pt-BR",{weekday:"long",day:"numeric",month:"long"});
-  return `<div class="sec-head"><div><h2>Painel</h2><div class="sub">${d}</div></div><button class="btn" data-act="novo">+ Nova indicação</button></div>
-  ${selLocal()}
-  ${blocoProcResumo()}
-  <form class="panel" id="fQuem" style="margin-bottom:14px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b style="white-space:nowrap">🔎 Quem é?</b><input id="pnBusca" type="search" placeholder="Telefone ou nome do paciente" style="flex:1;min-width:180px"><button class="btn small" type="submit">Buscar</button></form>
-  ${blocoAniversarios()}
-  ${blocoAquecer()}
-  ${blocoAcaoImediata()}
-  <div class="trilha-t">Fases · toque para ver os pacientes</div>
-  <div class="trilha-t sm">💉 Injeção e laser · ciclo de 3 aplicações</div>
-  <div class="fases">${F.filter(f=>f.trilha==="inj").map(tile).join("")}</div>
-  <div class="trilha-t sm">👁️ Cirurgias</div>
-  <div class="fases">${F.filter(f=>f.trilha==="cir").map(tile).join("")}</div>
-  ${sel?(()=>{ const fp=S.fPag||""; const ord=sel.ord.filter(([c])=>!fp||(fp==="convenio"?ehConv(c):!ehConv(c)));
-    const pc=(k,tx,n)=>`<button class="lchip ${fp===k?"on":""}" data-fpag="${k}">${tx} <small>${n}</small></button>`;
-    return `<div class="group-title">${sel.trilha==="cir"?"Cirurgias":"Injeção e laser"} · ${sel.nome} <span class="count">${ord.length}</span><button class="linkbtn" data-fase="${sel.id}">Fechar ✕</button></div>
-  <div class="loc-chips">${pc("","Todos",sel.ord.length)}${pc("convenio","Convênio",sel.ord.filter(([c])=>ehConv(c)).length)}${pc("particular","Particular",sel.ord.filter(([c])=>!ehConv(c)).length)}</div>
-  <div class="list">${ord.map(([c])=>sel.card(c)).join("")||'<div class="empty">Ninguém aqui.</div>'}</div>`; })():""}
-  <div style="height:14px"></div>
-  ${blocoInjecoes()}
-  <details class="panel resumo"><summary><b>Resumo</b> · aplicações do mês, convênios e locais</summary>
-    <div class="panel-h"><h3>Aplicações feitas neste mês</h3><span class="sub">${apMes.length} no total</span></div>
-    ${apMes.length?`<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Data</th><th>Paciente</th><th>Tipo</th><th>Aplicação</th><th>Pagamento</th></tr></thead><tbody>${apMes.map(([s,c])=>`<tr><td>${br(s.data_realizada)}</td><td><button class="linklike" data-pac="${c.paciente_id}">${esc(nomeCurto(pacOf(c).nome))}</button></td><td>${TIPO_LABEL[c.tipo]} ${esc(c.olho||"")}</td><td>${s.numero}ª/${c.total_sessoes||3}${s.ciclo>1?` · ciclo ${s.ciclo}`:""}</td><td>${esc(pagLabel(c))}</td></tr>`).join("")}</tbody></table></div>`:'<div class="empty">Nenhuma aplicação registrada neste mês.</div>'}
-    <div class="panel-h"><h3>Indicações em aberto por pagamento</h3></div>${barras(porConv)}
-    <div class="panel-h"><h3>Indicações em aberto por local</h3></div>${barras(porLocal)}
-  </details>`;
-}
 
 /* ===== Procedimentos: realizados (contato) + agenda (cirurgia, injeção e laser juntos) ===== */
 const TIPO_ICO={cirurgia:"🔪",injecao:"💉",laser:"✨"};
-const tipoTag=t=>`<span class="ttag t-${t}">${TIPO_LABEL[t]}</span>`;
 const MOTIVOS_NR=["Pressão alta","Glicemia alta","Paciente faltou","Paciente desmarcou","Olho irritado / infecção","Convênio não liberou","Falta de material / medicação","Remarcado pela clínica","Outro"];
 // Índice da agenda finalizada (evolução feita no prontuário) por data
 function atIdx(){ const a=S.atend||[]; if(S._atIdx&&S._atIdx.n===a.length) return S._atIdx.m; const m={}; a.forEach(x=>{ if(x.status!=="FINISHED") return; const k=classeItem(x.itens); if(!TIPO_LABEL[k]) return; (m[x.data]=m[x.data]||[]).push({...x,_k:k}); }); S._atIdx={n:a.length,m}; return m; }
 function evolucaoPront(c,data){ if(!data) return null; const nm=pacOf(c).nome; return (atIdx()[data]||[]).find(a=>a._k===c.tipo&&nomeBate(a.paciente,nm))||null; }
-function ultSyncData(){ const ds=(S.syncs||[]).filter(s=>(s.origem||"eyecare")==="eyecare").map(s=>s.ate||String(s.em||"").slice(0,10)).filter(Boolean).sort(); return ds.at(-1)||null; }
-function tagPront(c,data){
-  const a=evolucaoPront(c,data);
-  if(a) return `<span class="fl ok" title="${esc(a.itens||"")}">Evolução no prontuário${a.local?" · "+esc(a.local):""}</span>`;
-  const u=ultSyncData(); if(!u||data>u) return `<span class="fl">Prontuário não sincronizado</span>`;
-  return `<span class="fl warn" title="Não achei atendimento finalizado no EyecareBI/Amigo nesta data">Sem evolução no prontuário</span>`;
-}
 // Confirmação do convênio/clínica: procedimento pago no relatório de repasse importado
 function repassePago(c,data){
   const nm=pacOf(c).nome, d0=parse(data);
@@ -1445,10 +1095,7 @@ function repassePago(c,data){
   const cobre=(S.reps||[]).some(r=>r.periodo_ini&&r.periodo_fim&&r.periodo_ini<=data&&r.periodo_fim>=data&&(!c.local||!r.local||r.local===c.local));
   return {k:cobre?"falta":"aguarda"};
 }
-function tagRepasse(r){ return r.k==="pago"?`<span class="fl ok" title="${esc(r.i.procedimento||"")}">Pago no repasse${r.i.data?" · "+dm(r.i.data):""}</span>`:r.k==="zero"?`<span class="fl warn">Repasse com valor zerado</span>`:r.k==="falta"?`<span class="fl late">Não consta no repasse</span>`:`<span class="fl">Aguardando repasse</span>`; }
 const modDe=(...xs)=>xs.filter(Boolean).map(String).sort().at(-1)||"";
-function quandoMod(s){ if(!s||s.length<=10) return ""; const d=new Date(s); if(isNaN(d)) return ""; const h=d.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"}); return iso(d)===hojeISO()?`mexido hoje ${h}`:`mexido ${d.toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"})} ${h}`; }
-const passaTipo=t=>!S.procTipo||S.procTipo===t;
 
 // Realizados: do portal (com pós) + do prontuário ainda não lançados
 function procsRealizados(dias){
@@ -1476,25 +1123,8 @@ function procsRealizados(dias){
   return out.sort((a,b)=>b.mod.localeCompare(a.mod)||b.data.localeCompare(a.data));
 }
 const tipoDe=x=>x.k==="pront"?x.tipo:x.c.tipo;
-const posOk=x=>x.k==="portal"&&x.pos?.contato_em&&x.pos?.whatsapp_em;
-const prontoContato=x=>x.k==="portal"&&x.conf&&!posOk(x);
 const aConfirmar=x=>x.k==="portal"&&!x.conf&&!x.pos?.contato_em;
 
-function linhaRealizado(x){
-  if(x.k==="pront"){ const a=x.a,p=x.p,c=x.c;
-    const item=String(a.itens||"").replace(/PCT-HM - |PCT-HOSP - |PAR - |TAXA DE INSTRUMENTADOR CIRÚRGICO \+ /gi,"").slice(0,70);
-    const act=!p?`<span class="fl">sem cadastro no portal</span>`:!c?`<button class="btn small ghost" data-pac="${p.id}">Abrir ficha</button>`:`<button class="btn small okb" data-act="reg-hist" data-id="${c.id}" data-data="${x.data}">+ Lançar no portal</button>`;
-    return `<div class="tk-row pr-row"><div class="inj-nome">${p?`<button class="linklike" data-pac="${p.id}">${esc(nomeCurto(p.nome))}</button>`:`<b>${esc(nomeCurto(a.paciente))}</b>`}<small>${tipoTag(x.tipo)} ${esc(item)} · ${br(x.data)} · ${esc(a.local||"")}${a.plano?" · "+esc(a.plano):""}</small>
-      <div class="pos-st"><span class="fl ok">Evolução no prontuário</span><span class="fl warn">Ainda não lançado no portal</span></div></div><div class="inj-acts">${p?contato(p.telefone):""}${act}</div></div>`; }
-  const c=x.c,p=pacOf(c),key=`${c.id}|${x.ses?x.ses.id:""}`;
-  const nomeMod=id=>{ const m=S.modelos.find(z=>z.id===id); return m?esc(m.nome):""; };
-  const sc=x.pos?.contato_em?`<span class="fl ok">✔ Contato ${dm(x.pos.contato_em)}</span>`:`<span class="fl warn">Contato pendente</span>`;
-  const sw=x.pos?.whatsapp_em?`<span class="fl ok">✔ WhatsApp ${dm(x.pos.whatsapp_em)}${x.pos.modelo_msg?" · "+nomeMod(x.pos.modelo_msg):""}</span>`:`<span class="fl warn">WhatsApp pendente</span>`;
-  const qm=quandoMod(x.mod);
-  return `<div class="tk-row pr-row ${posOk(x)?"pr-ok":""}"><div class="inj-nome"><button class="linklike" data-pac="${p.id}">${esc(nomeCurto(p.nome))}</button><small>${tipoTag(c.tipo)} ${esc(x.rot.replace(/^(Cirurgia|Injeção|Laser) ?/,""))} · ${br(x.data)}${c.local?" · "+esc(c.local):""} · ${esc(pagLabel(c))}${qm?` · <i>${qm}</i>`:""}</small>
-    <div class="pos-st">${x.pos?.confirmado_em&&!x.pront?`<span class="fl ok">Confirmado pela equipe ${dm(x.pos.confirmado_em)}</span>`:tagPront(c,x.data)}${aConfirmar(x)?`<span class="fl">Contato liberado após confirmar</span>`:sc+sw}${tagRepasse(x.rep)}</div></div>
-    <div class="inj-acts">${aConfirmar(x)?`<button class="btn small okb" data-act="pos-confirmar" data-key="${key}">Confirmar realizado</button><button class="btn small ghost" data-act="ag-nao" data-id="${c.id}" ${x.ses?`data-sid="${x.ses.id}"`:""} data-data="${x.data}">Não realizado</button>`:`${contato(p.telefone)}${x.pos?.contato_em?"":`<button class="btn small ghost" data-act="pos-contato" data-key="${key}">Contato feito</button>`}<button class="btn small ${x.pos?.whatsapp_em?"ghost":"okb"}" data-act="pos-whats" data-key="${key}">${x.pos?.whatsapp_em?"Reenviar":"WhatsApp pós"}</button>`}</div></div>`;
-}
 
 // Agenda: cirurgias com data + aplicações (injeção/laser) previstas e ainda não realizadas
 function procsAgendados(){
@@ -1521,81 +1151,7 @@ function procsAgendados(){
 //  • a data marcada é sempre do portal (as planilhas só trazem aplicações já feitas);
 //  • se a data bate com um agendamento na agenda do prontuário (EyecareBI ou Amigo);
 //  • aviso quando a data cai num domingo.
-function origemCaso(c){ const m=/Planilha (OFT\. AV\.|ICOG|OPUS)/.exec(c.obs||""); return m?m[1]:null; }
-function agendaPront(c,data){
-  const nm=pacOf(c).nome, icog=/^ICOG/.test(c.local||"");
-  const daFonte=(S.atend||[]).filter(a=>icog?/^ICOG/.test(a.local||""):!/^ICOG/.test(a.local||""));
-  const ate=daFonte.map(a=>a.data).sort().at(-1);
-  if(!ate||data>ate) return {k:"sem",tx:"Agenda do prontuário ainda não chega a esta data"};
-  const a=daFonte.find(a=>a.data===data&&a.status!=="CANCELED"&&nomeBate(a.paciente,nm));
-  return a?{k:"ok",tx:`Na agenda do prontuário${a.inicio?" · "+String(a.inicio).slice(11,16):""}`}:{k:"nao",tx:"Não está na agenda do prontuário"};
-}
-function tagsFonte(c,x){
-  const o=origemCaso(c), ag=agendaPront(c,x.data), w=parse(x.data).getDay(), dom=diaSemAtend(x.data,c.local);
-  return [
-    `<span class="fl src" title="${o?"A indicação veio da planilha do Drive":"A indicação foi lançada aqui no portal"}">${o?"Planilha "+esc(o):"Portal"}</span>`,
-    `<span class="fl ${ag.k==="ok"?"ok":ag.k==="nao"?"warn":""}" title="A data foi marcada no portal; aqui conferimos com a agenda sincronizada do EyecareBI/Amigo">${ag.tx}</span>`,
-    dom?`<span class="fl late" title="${w===0?"Nenhuma clínica atende aos domingos":"Sábado só tem atendimento no ICOG"}">${w===0?"Domingo":"Sábado"} · confira a data</span>`:""
-  ];
-}
-function linhaAgendado(x){
-  const c=x.c,p=pacOf(c),passou=x.data<hojeISO(),ev=passou||x.data===hojeISO()?evolucaoPront(c,x.data):null;
-  const kid=x.ses?`data-sid="${x.ses.id}"`:"";
-  const nr=(S.nr||[]).filter(r=>r.caso_id===c.id).length;
-  const tags=[passou?(ev?`<span class="fl ok">Evolução no prontuário · confirme</span>`:`<span class="fl late">Passou da data · registrar</span>`):ev?`<span class="fl ok">Evolução no prontuário · confirme</span>`:"", nr?`<span class="fl">${nr}× não realizado antes</span>`:"", x.fut?`<span class="fl warn" title="Foi lançado como realizado, mas a data ainda não chegou">Lançado como feito com data futura</span>`:"", chipLente(c), ...tagsFonte(c,x)].join("");
-  return `<div class="tk-row pr-row ${passou?"pr-late":""}"><div class="inj-nome"><button class="linklike" data-pac="${p.id}">${esc(nomeCurto(p.nome))}</button><small>${tipoTag(c.tipo)} ${esc(x.rot.replace(/^(Cirurgia|Injeção|Laser) ?/,""))}${c.local?" · "+esc(c.local):""} · ${esc(pagLabel(c))}</small>${tags?`<div class="pos-st">${tags}</div>`:""}</div>
-    <div class="inj-acts">${contato(p.telefone)}<button class="btn small okb" data-act="ag-feito" data-id="${c.id}" ${kid} data-data="${x.data}">Realizado</button><button class="btn small ghost" data-act="ag-nao" data-id="${c.id}" ${kid} data-data="${x.data}">Não realizado</button><button class="btn small ghost" data-act="ag-remarcar" data-id="${c.id}" ${kid} data-data="${x.data}">Remarcar</button></div></div>`;
-}
 
-function telaProcs(){
-  const vista=S.procVista||"quadro", dias=S.procDias||15, st=S.procSt===undefined?"pend":S.procSt;
-  const R=procsRealizados(dias), A=procsAgendados();
-  const base=vista==="feitos"?R:A;
-  const nT=t=>base.filter(x=>tipoDe(x)===t).length;
-  const pset=(k,v,tx,n,on)=>`<button class="${on?"on":""}" data-pset="${k}=${v}" aria-pressed="${!!on}">${tx}${n!==undefined?`<small>${n}</small>`:""}</button>`;
-  const tq=S.procTipo||(vista==="quadro"?"cirurgia":"");
-  const totQ=t=>S.casos.filter(c=>c.tipo===t&&!["desistiu","finalizado"].includes(c.etapa)&&noLocal(c)).length;
-  const nTipo=t=>vista==="quadro"?totQ(t):nT(t);
-  const tipos=`<div class="segc" role="group" aria-label="Tipo de procedimento">${vista==="quadro"?"":pset("procTipo","","Todos",base.length,!tq)}${["cirurgia","injecao","laser"].map(t=>pset("procTipo",t,({cirurgia:"Cirurgias",injecao:"Injeções",laser:"Laser"})[t],nTipo(t),tq===t)).join("")}</div>`;
-  const seg=`<div class="segc main" role="tablist" aria-label="Visão"><button data-pset="procVista=quadro" aria-pressed="${vista==="quadro"}">Etapas</button><button data-pset="procVista=feitos" aria-pressed="${vista==="feitos"}">Realizados</button><button data-pset="procVista=agenda" aria-pressed="${vista==="agenda"}">Agendados<small>${A.filter(x=>x.data<hojeISO()).length||""}</small></button></div>`;
-  const barra=`<div class="ptool">${seg}${tipos}</div>`;
-  let corpo="";
-  if(vista==="quadro"){
-    corpo=telaPipe(tq,true);
-  } else if(vista==="feitos"){
-    const T=R.filter(x=>passaTipo(tipoDe(x)));
-    const pend=T.filter(prontoContato), ok=T.filter(posOk), nl=T.filter(x=>x.k==="pront"), sev=T.filter(aConfirmar);
-    const rp=T.filter(x=>x.k==="portal"&&x.rep&&x.rep.k==="pago"), rf=T.filter(x=>x.k==="portal"&&x.rep&&["falta","zero"].includes(x.rep.k));
-    const L= st==="pend"?pend : st==="ok"?ok : st==="nl"?nl : st==="sev"?sev : st==="rp"?rp : st==="rf"?rf : T;
-    const ch=(k,cls,n,t)=>`<button class="stat ${cls} ${st===k?"on":""}" data-pset="procSt=${st===k?"":k}" aria-pressed="${st===k}"><b>${n}</b><span>${t}</span></button>`;
-    corpo=`<div class="filtros">${selLocal().replace('<label class="loc-sel"><span>Clínica</span>','<label class="fcampo"><span>Clínica</span>')}<label class="fcampo"><span>Período</span><select id="selPDias">${[[1,"Hoje"],[3,"Últimos 3 dias"],[7,"Últimos 7 dias"],[15,"Últimos 15 dias"],[30,"Últimos 30 dias"]].map(([v,t])=>`<option value="${v}" ${dias===v?"selected":""}>${t}</option>`).join("")}</select></label></div>
-    <div class="stats">${ch("pend","warn",pend.length,"Pronto para contato")}${ch("sev","late",sev.length,"A confirmar (sem evolução)")}${ch("nl","warn",nl.length,"No prontuário, sem lançar")}${ch("ok","ok",ok.length,"Contato concluído")}${ch("rp","ok",rp.length,"Pago no repasse")}${ch("rf","late",rf.length,"Não consta no repasse")}</div>
-    <div class="ptool-nota"><span>${st==="pend"?"Só aparece aqui quem tem o procedimento <b>confirmado</b> (evolução finalizada no prontuário ou confirmado pela equipe). ":st==="sev"?"Lançados como feitos, mas sem evolução no prontuário: confirme ou marque como não realizado antes de qualquer contato. ":""}Ordenado pela última alteração.</span><span>${st?`<button class="linkbtn" data-pset="procSt=">Ver todos</button>`:""}<button class="linkbtn" data-act="modelos">Modelos de mensagem</button></span></div>
-    <div class="inj-box"><div class="inj-list">${L.map(linhaRealizado).join("")||'<div class="empty">Nada por aqui. 👏</div>'}</div></div>`;
-  } else {
-    const T=A.filter(x=>passaTipo(x.c.tipo)), h=hojeISO();
-    const atras=T.filter(x=>x.data<h), fut=T.filter(x=>x.data>=h);
-    const porDia={}; fut.forEach(x=>(porDia[x.data]=porDia[x.data]||[]).push(x));
-    const rot=d=>{ const n=diff(parse(d),hoje()); const w=parse(d).toLocaleDateString("pt-BR",{weekday:"long",day:"2-digit",month:"2-digit"}); return n===0?`Hoje · ${w}`:n===1?`Amanhã · ${w}`:w; };
-    const nrs=(S.nr||[]).filter(r=>{ const c=S.casos.find(x=>x.id===r.caso_id); return c&&passaTipo(c.tipo)&&noLocal(c)&&desde(r.data_prevista)<=60; });
-    corpo=`<div class="filtros">${selLocal().replace('<label class="loc-sel"><span>Clínica</span>','<label class="fcampo"><span>Clínica</span>')}</div>
-    <div class="sub" style="font-size:.78rem;margin:4px 0 8px">Tudo que tem data marcada. Se não foi feito (pressão alta, glicemia, faltou…), toque em <b>Não realizado</b>: o motivo fica guardado e o paciente volta para "a agendar" (ou já remarque).</div>
-    ${atras.length?`<div class="inj-box acao-box"><div class="panel-h"><h3>Passaram da data sem registro <span class="count">${atras.length}</span></h3></div><div class="sub" style="font-size:.78rem">Confirme se foi realizado ou marque o motivo de não ter sido.</div><div class="inj-list">${atras.sort((a,b)=>b.data.localeCompare(a.data)).map(x=>linhaAgendado(x).replace('<small>',`<small>marcado ${br(x.data)} · `)).join("")}</div></div>`:""}
-    ${Object.keys(porDia).sort().map(d=>`<div class="inj-box"><div class="panel-h"><h3 style="text-transform:capitalize">${rot(d)} <span class="count">${porDia[d].length}</span></h3></div><div class="inj-list">${porDia[d].map(linhaAgendado).join("")}</div></div>`).join("")||'<div class="empty">Nenhum procedimento agendado daqui para frente.</div>'}
-    ${S.nr===null?`<div class="empty">Para guardar os motivos de "não realizado", rode uma vez o arquivo <b>controle/sql/2026-11-12-procedimentos.sql</b> no SQL Editor do Supabase. Enquanto isso o motivo vai para a observação da indicação.</div>`:
-      nrs.length?`<details class="panel resumo"><summary><b>Não realizados</b> · ${nrs.length} nos últimos 60 dias</summary>${nrs.map(r=>{ const c=S.casos.find(x=>x.id===r.caso_id),p=pacOf(c); return `<div class="tk-row"><div class="inj-nome"><button class="linklike" data-pac="${p.id}">${esc(nomeCurto(p.nome))}</button><small>${tipoTag(c.tipo)}${c.olho?" "+esc(c.olho):""} · marcado ${br(r.data_prevista)}${c.local?" · "+esc(c.local):""}</small><div class="pos-st"><span class="fl warn">${esc(r.motivo)}</span>${r.remarcado_para?`<span class="fl ok">Remarcado ${br(r.remarcado_para)}</span>`:`<span class="fl">Voltou para agendar</span>`}</div>${r.obs?`<small>📝 ${esc(r.obs)}</small>`:""}</div></div>`; }).join("")}</details>`:""}`;
-  }
-  return `<div class="sec-head"><div><h2>Procedimentos</h2><div class="sub">Cirurgias, injeções e laser</div></div><div class="row" style="gap:8px"><button class="btn ghost" data-act="rel-agend">📲 Enviar relatório</button><button class="btn" data-act="novo">+ Nova indicação</button></div></div>
-  ${barra}${corpo}`;
-}
-function blocoProcResumo(){
-  const R=procsRealizados(POS_DIAS), A=procsAgendados(), h=hojeISO();
-  const hojeF=R.filter(x=>x.data===h).length, pend=R.filter(prontoContato).length, conf=R.filter(aConfirmar).length, nl=R.filter(x=>x.k==="pront").length;
-  const agHoje=A.filter(x=>x.data===h).length, atras=A.filter(x=>x.data<h).length;
-  const b=(v,st,cls,n,t)=>`<button class="fl ${cls} fchip" data-tab="proc" data-pset="procVista=${v}${st!==null?"":""}" ${st!==null?`data-pst="${st}"`:""}>${n} ${t}</button>`;
-  return `<div class="inj-box dia-box"><div class="panel-h"><h3>📞 Procedimentos · contato e agenda</h3><button class="linkbtn" data-tab="proc" data-pset="procVista=feitos">Abrir →</button></div>
-    <div class="resumo-hoje">${b("feitos","pend",pend?"warn":"ok",pend,"prontos para contato")}${conf?b("feitos","sev","late",conf,"a confirmar (sem evolução)"):""}${nl?b("feitos","nl","warn",nl,"no prontuário sem lançar"):""}${b("feitos","",hojeF?"blue":"",hojeF,"realizados hoje")}${b("agenda",null,agHoje?"blue":"",agHoje,"agendados para hoje")}${atras?b("agenda",null,"late",atras,"passaram da data sem registro"):""}</div></div>`;
-}
 function folhaNaoRealizado(c,sid,data){
   const p=pacOf(c), ses=sid?S.sessoes.find(x=>x.id===sid):null;
   abrir(`<header><div><h2>Não realizado · ${esc(nomeCurto(p.nome))}</h2><div class="sub">${TIPO_ICO[c.tipo]} ${TIPO_LABEL[c.tipo]} ${esc(c.procedimento||"")} ${esc(c.olho||"")} · marcado ${br(data)}</div></div><button class="close" data-close aria-label="Fechar">×</button></header>
@@ -1633,23 +1189,6 @@ function procsRecentes(){
   }
   for(const x of out) x.pos=S.pos.find(p=>p.caso_id===x.c.id && (p.sessao_id||null)===(x.ses?x.ses.id:null))||null;
   return out.sort((a,b)=>b.data.localeCompare(a.data));
-}
-function blocoPos(){
-  const L=procsRecentes();
-  const semCont=L.filter(x=>!x.pos?.contato_em), semWa=L.filter(x=>!x.pos?.whatsapp_em), ok=L.filter(x=>x.pos?.contato_em&&x.pos?.whatsapp_em);
-  const f=S.fPos||"pend";
-  const vis = f==="contato"?semCont : f==="whats"?semWa : f==="ok"?ok : L.filter(x=>!(x.pos?.contato_em&&x.pos?.whatsapp_em));
-  const chip=(k,cls,n,t)=>`<button class="fl ${cls} fchip ${f===k?"on":""}" data-fpos="${k}">${n} ${t}</button>`;
-  const nomeMod=id=>{ const m=S.modelos.find(x=>x.id===id); return m?esc(m.nome):""; };
-  const linhas=vis.map(x=>{ const c=x.c,p=pacOf(c),key=`${c.id}|${x.ses?x.ses.id:""}`;
-    const sc=x.pos?.contato_em?`<span class="fl ok">✔ Contato ${dm(x.pos.contato_em)}</span>`:`<span class="fl warn">Contato pendente</span>`;
-    const sw=x.pos?.whatsapp_em?`<span class="fl ok">✔ WhatsApp ${dm(x.pos.whatsapp_em)}${x.pos.modelo_msg?" · "+nomeMod(x.pos.modelo_msg):""}${x.pos.modelo_video?" · 🎬 "+nomeMod(x.pos.modelo_video):""}</span>`:`<span class="fl warn">WhatsApp pendente</span>`;
-    return `<div class="tk-row"><div class="inj-nome"><button class="linklike" data-pac="${p.id}">${esc(nomeCurto(p.nome))}</button><small>${esc(x.rot)} · ${br(x.data)}${c.local?" · "+esc(c.local):""}</small><div class="pos-st">${sc}${sw}</div></div>
-    <div class="inj-acts">${x.pos?.contato_em?"":`<button class="btn small ghost" data-act="pos-contato" data-key="${key}">Contato feito</button>`}<button class="btn small ${x.pos?.whatsapp_em?"ghost":"okb"}" data-act="pos-whats" data-key="${key}">${x.pos?.whatsapp_em?"Reenviar":"Enviar WhatsApp"}</button></div></div>`; }).join("");
-  return `<div class="inj-box pos-box">
-    <div class="panel-h"><h3>📲 Pós-procedimento · últimos ${POS_DIAS} dias</h3><button class="linkbtn" data-act="modelos">Modelos de mensagem e vídeo →</button></div>
-    <div class="resumo-hoje">${chip("pend","warn",L.length-ok.length,"pendentes")}${chip("contato","warn",semCont.length,"sem contato")}${chip("whats","warn",semWa.length,"sem WhatsApp")}${chip("ok","ok",ok.length,"concluídos")}</div>
-    <div class="inj-list">${linhas||'<div class="empty">Nada pendente aqui. 👏</div>'}</div></div>`;
 }
 function achaProc(key){ const [cid,sid]=key.split("|"); return procsRecentes().find(x=>x.c.id===cid && (x.ses?x.ses.id:"")===sid) || (()=>{ const c=S.casos.find(x=>x.id===cid); const s=sid?S.sessoes.find(x=>x.id===sid):null; return {c,ses:s,data:s?s.data_realizada:c.data_realizado,rot:"",pos:S.pos.find(p=>p.caso_id===cid&&(p.sessao_id||"")===sid)||null}; })(); }
 async function salvaPos(x, campos){
@@ -1987,7 +1526,6 @@ const PL={
   }
 };
 function hojeISO(){ const d=new Date(Date.now()-3*3600e3); return d.toISOString().slice(0,10); }
-const procN=s=>normNome(s).replace(/\b(1º|1O|AO|OD|OE)\b/g,"").replace(/\s+/g,"");
 function acharCaso(r,pac){
   if(!pac) return null; const cs=S.casos.filter(c=>c.paciente_id===pac.id&&c.tipo===r.ti);
   if(r.ti==="cirurgia"){ const k=normNome(r.pr).replace(/\s+/g,""); return cs.find(c=>normNome(c.procedimento).replace(/\s+/g,"")===k)||null; }
@@ -2057,7 +1595,6 @@ window.addEventListener("message",async e=>{
 function avisaProntoSync(){ if(/sync=eyecare/.test(location.search)&&window.opener){ try{ window.opener.postMessage({tipo:"pronto"},EYE_ORIGIN); }catch(e){} } }
 function ultimaSyncObj(origens){ return (S.syncs||[]).find(x=>origens.includes(x.origem||"eyecare"))||null; }
 const fmtSync=s=>s?new Date(s.em).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}):"nunca";
-function ultimaSync(origem){ return fmtSync(ultimaSyncObj([origem])); }
 // Sincronizar: primeiro a situação de cada fonte (em dia / atrasado); "atualizar agora" fica recolhido.
 function folhaSync(){
   // em dia = sincronizou nas últimas 30 h (a rotina roda de seg a sex por volta das 14h; na segunda, aceita a de sexta)
@@ -2249,16 +1786,6 @@ function txtLente(c){
   return [c.lente_modelo||"modelo não informado", c.lente_torica===true?"tórica":c.lente_torica===false?"não tórica":null, ds.join(" · ")||null].filter(Boolean).join(" · ");
 }
 // etiqueta curta da lente, para listas por data (agendados, procedimentos do dia)
-function chipLente(c){
-  if(!c||!ehFaco(c)||!colunasLente()) return "";
-  if(!temLente(c)) return `<span class="fl" title="Lente ainda não informada no prontuário nem na planilha">👁 lente não informada</span>`;
-  return `<span class="fl ${c.lente_conferir?"warn":"src"}" title="${esc(c.lente_conferir?"Conferir: "+(((c.lente_trechos||{}).motivos)||[]).join(" · "):"Lente do "+(FONTE_LENTE[c.lente_fonte]||"portal"))}">👁 ${esc(txtLente(c))}${c.lente_conferir?" · conferir":""}</span>`;
-}
-function linhaLenteCard(c){
-  if(!ehFaco(c)||!colunasLente()) return "";
-  if(!temLente(c)) return ["fechado","agendado"].includes(c.etapa)?`<div class="meta">👁 Lente: <i>não informada</i></div>`:"";
-  return `<div class="meta">👁 <b style="color:var(--ink)">${esc(txtLente(c))}</b>${c.lente_conferir?` <span class="chip warn" title="${esc(((c.lente_trechos||{}).motivos||[]).join(" · "))}">conferir lente</span>`:""}</div>`;
-}
 function blocoLentePac(c){
   if(!ehFaco(c)||!colunasLente()) return "";
   const T=c.lente_trechos||{}; const quando=c.lente_em?new Date(c.lente_em).toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"}):"";
@@ -2696,65 +2223,6 @@ function pacientesExames(todos){
     out.push(P); });
   S[ch]={sig,at,l:S.exLemb,v:out}; return out;
 }
-function exFiltroClin(base){
-  const env=f=>base.filter(P=>P.sit==="enviar"&&f(P)).length;
-  const btn=(v,t,f,grp)=>`<button class="rchip ${grp?"grp":""}" data-pset="exLoc=${v}" aria-pressed="${(S.exLoc||"")===v}">${t} <small>${env(f)}</small></button>`;
-  const locs=["OA Palmas","OA Paraíso","ICOG Palmas","ICOG Porto","OPUS"].filter(l=>base.some(P=>P.local===l));
-  return `<div class="ex-clin"><span class="rb-lab">Clínica</span><div class="rb-chips">${btn("","Todas",()=>true)}${locs.map(l=>btn(l,esc(l),P=>P.local===l)).join("")}<span class="rb-sep">Juntar</span>${btn("rede_oa","OA Palmas + Paraíso",P=>["OA Palmas","OA Paraíso"].includes(P.local),true)}${base.some(P=>/ICOG/.test(P.local||""))?btn("rede_icog","ICOG Palmas + Porto",P=>/ICOG/.test(P.local||""),true):""}</div></div>`;
-}
-function exSubgrupos(base,gr){
-  const G=gr?EX_G[gr]:null, its=base.filter(P=>(!gr||P.g===gr)), env=f=>its.filter(P=>P.sit==="enviar"&&f(P)).length;
-  const seg=(k,opts)=>`<div class="segc">${opts.map(([v,t,f])=>`<button data-pset="${k}=${v}" aria-pressed="${(S[k]||"")===v}">${t}${f?`<small>${env(f)}</small>`:""}</button>`).join("")}</div>`;
-  const pag=(!G||EX_PART.includes(gr))?`<div class="ex-sub"><span class="rb-lab">Pagamento</span>${seg("exPag",[["","Todos",()=>true],["conv","Convênio",P=>P.conv],["part","Particular",P=>!P.conv]])}</div>`:"";
-  const ab=(!G||EX_LEVE.includes(gr))?`<div class="ex-sub"><span class="rb-lab">${G?"Subgrupos":"Checkup anual"}</span>${seg("exAb",[["","Todos",P=>!!P.abord],["nunca","Nunca fez exames",P=>P.abord==="nunca"],["incompleto","Exames incompletos",P=>P.abord==="incompleto"],["vencido","Exames vencidos",P=>P.abord==="vencido"],["onze","Checkup anual · 11 meses",P=>P.abord==="onze"],["retorno10","Sem retorno 12+ meses",P=>P.abord==="retorno10"]])}</div>`:"";
-  const planos=[...new Set(base.map(P=>P.plano.toUpperCase()))].sort();
-  return `<div class="ex-subs">${G?`<div class="ex-sel"><b>${G.nome}</b><span>${G.por}</span><button class="linkbtn" data-pset="exGr=">ver todos os grupos ✕</button></div>`:""}${pag}${ab}<div class="ex-sub"><span class="rb-lab">Convênio</span><select id="selExPlano" class="ex-plano"><option value="">Todos</option>${planos.map(p=>`<option ${S.exPlano===p?"selected":""}>${esc(p)}</option>`).join("")}</select></div></div>`;
-}
-function telaExames(){
-  const EXLOC={rede_oa:["OA Palmas","OA Paraíso"],rede_icog:["ICOG Palmas","ICOG Porto"]}; const exLocOk=P=>!S.exLoc||(EXLOC[S.exLoc]?EXLOC[S.exLoc].includes(P.local):P.local===S.exLoc);
-  const base0=pacientesExames().filter(P=>(!S.exPlano||P.plano.toUpperCase()===S.exPlano));
-  const base1=base0.filter(exLocOk);
-  const todos=base1.filter(P=>(!S.exPag||(S.exPag==='conv'?P.conv:!P.conv))&&(!S.exAb||P.abord===S.exAb));
-  const st=S.exSt||"enviar", gr=S.exGr||"";
-  const T=todos.filter(P=>!gr||P.g===gr);
-  const n=k=>T.filter(P=>P.sit===k).length;
-  const PRIO=["retdiab","retina","diabetes","poscir","glaucoma","suspglauc","uveite","ceratocone","catarata","idoso","has","checkup"];
-  const L=T.filter(P=>st==="todos"?!["emdia","ciclo"].includes(P.sit):P.sit===st).sort((a,b)=>PRIO.indexOf(a.g)-PRIO.indexOf(b.g)||a.falta-b.falta);
-  const ch=(k,cls,t)=>`<button class="stat ${cls} ${st===k?"on":""}" data-pset="exSt=${k}" aria-pressed="${st===k}"><b>${n(k)}</b><span>${t}</span></button>`;
-  const planos=[...new Set(pacientesExames().map(P=>P.plano.toUpperCase()))].sort();
-  const gcard=G=>{ const its=todos.filter(P=>P.g===G.k), env=its.filter(P=>P.sit==="enviar"); const ec=env.filter(P=>P.conv).length, ep=env.length-ec;
-    return `<button class="exg ${gr===G.k?"on":""} ${G.cor}" data-pset="exGr=${gr===G.k?"":G.k}" aria-pressed="${gr===G.k}"><span class="exg-n">${G.nome}</span><b>${env.length}</b><small>para enviar · ${its.length} no grupo</small><small class="exg-r">a cada ${Math.round(G.dias/30)} meses · ${EX_PART.includes(G.k)?"convênio e particular":G.k==="idoso"?"convênio (e particular 70+)":"convênio"}</small></button>`; };
-  const linha=P=>{ const f=telIntl(P.tel), G=EX_G[P.g];
-    const st2= P.sit==="enviado"?`<span class="fl ok">Lembrete enviado ${dm(P.lemb.em)}</span>` : P.sit==="marcado"?`<span class="fl ok">Retorno marcado ${dm(P.fut[0].data)}</span>` : P.sit==="adiado"?`<span class="fl">Adiado até ${dm(P.lemb.adiar_ate)}</span>` : P.sit==="nao"?`<span class="fl">Não enviar</span>` : P.sit==="ciclo"?`<span class="fl blue">Em ciclo de injeção</span>` : P.falta<=0?`<span class="fl late">Venceu há ${-P.falta} dias</span>`:`<span class="fl warn">Vence em ${P.falta} dias</span>`;
-    const acts=["marcado","ciclo"].includes(P.sit)?"":`${f?`<button class="btn small okb" data-act="ex-whats" data-k="${esc(P.k)}">${P.sit==="enviado"?"Reenviar":"Enviar WhatsApp"}</button>`:`<span class="fl">sem telefone</span>`}${P.sit==="enviado"?"":`<button class="btn small ghost" data-act="ex-marca" data-k="${esc(P.k)}" data-st="enviado">Marcar enviado</button>`}${(P.g==="catarata"||(P.g==="idoso"&&P.idade>=70))?`<button class="btn small ghost" data-act="ex-pseudo" data-k="${esc(P.k)}" title="Operou a catarata (aqui ou em outro local): passa para Pós-catarata">Já operou catarata</button>`:""}${["enviar","breve"].includes(P.sit)?`<button class="btn small ghost" data-act="ex-marca" data-k="${esc(P.k)}" data-st="adiado">Adiar 30 dias</button><button class="btn small ghost" data-act="ex-marca" data-k="${esc(P.k)}" data-st="nao_enviar">Não enviar</button>`:""}`;
-    return `<div class="tk-row pr-row ex-row"><div class="inj-nome"><div class="ex-l1"><button class="ex-trat" data-act="ex-sexo" data-k="${esc(P.k)}" title="Tocar para trocar Sr./Sra.">${sexoDe(P)==="f"?"Sra.":"Sr."}</button><b class="ex-nome">${esc(nomeCurto(P.nome))}</b><span class="ex-risco ${G.cor}">${G.nome}</span>${P.abord==="nunca"?`<span class="fl warn">Nunca fez exames → convidar para o checkup</span>`:P.abord==="retorno10"?`<span class="fl warn">Sem retorno há ${Math.floor(P.diasAt/30)} meses → reconvidar</span>`:P.abord==="onze"?`<span class="fl blue">Veio há ${Math.floor(P.diasAt/30)} meses → lembrar do checkup anual</span>`:P.abord==="vencido"?`<span class="fl warn">Exames vencidos (último ${dm(P.exData)}) → repetir</span>`:P.abord==="incompleto"?`<span class="fl blue">Exames incompletos → faltam: ${esc(P.novos.join(", "))}</span>`:""}${st2}</div>
-      <small><span class="ttag ${P.conv?"t-injecao":"t-cirurgia"}">${esc(P.plano)}</span> ${esc(P.local||"")}${P.idade!=null?` · ${P.idade} anos`:""} · último atendimento ${br(P.base)}</small>
-      <div class="ex-hist"><span class="ex-lab">Por quê</span><span class="ex-por">${esc(P.sinais.filter(x=>!/ anos$/.test(x)).join(" · ")||G.por)}</span><button class="linkbtn ex-cond" data-act="ex-cond" data-k="${esc(P.k)}">${exCond(P.k).length?"editar condições":"+ condição (diabetes, glaucoma…)"}</button></div>
-      ${(()=>{ const au=exCondAuto(P.k).filter(c=>exCondTodas(P.k).includes(c)); return au.length?`<div class="ex-hist"><span class="ex-lab">Do prontuário</span>${au.map(c=>`<button class="fl ex-tag" data-act="ex-na" data-k="${esc(P.k)}" data-c="${c}" title="Toque se não se aplica a este paciente">${esc((EX_COND.find(x=>x[0]===c)||[c,c])[1])} ✕</button>`).join("")}</div>`:""; })()}
-      <div class="ex-hist"><span class="ex-lab">Últimos exames${P.exData?" "+dm(P.exData):""}</span>${P.exames.length?P.exames.map(e=>`<span class="fl ex-tag">${esc(e)}</span>`).join(""):`<span class="ex-por">nenhum exame registrado</span>`}</div>
-      <div class="ex-hist"><span class="ex-lab">Sugeridos</span>${P.sug.map(s=>`<span class="fl ex-sug">${esc(s.e)}${s.novo?` <i>novo</i>`:""}</span>`).join("")}</div>
-      ${["marcado","ciclo"].includes(P.sit)?"":`<details class="ex-prev"><summary>Ver a mensagem</summary><div class="ex-prev-t">${esc(textoExMsg(P))}</div></details>`}</div>
-      <div class="inj-acts">${acts}</div></div>`; };
-  return `<div class="sec-head"><div><h2>Exames</h2><div class="sub">Triagem por risco para chamar o paciente de volta e completar os exames</div></div><span class="actions"><button class="btn ghost" data-act="ex-import">Importar diagnósticos</button><button class="btn ghost" data-act="ex-msg">Mensagens por grupo</button></span></div>
-  <details class="panel resumo ex-como"><summary><b>Como funciona a triagem</b> · grupos, prazos e exames</summary>
-    <ol><li><b>Quem entra:</b> pacientes de <b>convênio</b> atendidos (agenda do EyecareBI + Amigo, desde fev/26). <b>Particular</b> também entra nos grupos de cuidado de <b>retina grave</b> (retinopatia diabética, retina tratada/DMRI) e no <b>70+ sem catarata</b>. Use o filtro Pagamento para separar. Quem está em ciclo de injeção fica de fora.</li>
-    <li><b>Checkup anual da visão (grupos sem doença grave)</b>, separado pela ação da equipe: <b>nunca fez exames</b> → convidar para o checkup; <b>exames incompletos</b> → faltam exames complementares; <b>exames vencidos</b> → último exame passou do prazo do grupo, repetir; <b>checkup anual · 11 meses</b> → veio há 11 meses e não tem fator de risco, lembrar do checkup anual; <b>sem retorno há 12+ meses</b> → reconvidar.</li>
-    <li><b>Mapeamos o histórico:</b> exames já feitos, procedimentos (injeção, laser, cirurgias), idade e <b>diagnósticos (CID)</b>. Os CIDs e o grau de miopia vêm <b>sozinhos do prontuário do EyecareBI</b> (leitura noturna); também dá para marcar na mão em "+ condição" (vale junto com o automático). Alta miopia = grau de −6,00 ou mais. Só contam CIDs dos <b>últimos 2 anos</b>; se um diagnóstico do prontuário não se aplica, toque nele em "Do prontuário" (✕) e o paciente é reclassificado. Suspeita de glaucoma só com CID H40.0 ou glaucoma na família (tonometria e campimetria de rotina não contam).</li>
-    <li><b>Árvore de decisão</b> (o primeiro ramo que se aplica): Retinopatia diabética → Retina (tratada, DMRI, oclusão vascular, descolamento) → Glaucoma → Diabetes sem retinopatia → Suspeita de glaucoma → Uveíte → Ceratocone → Catarata a operar → Pós-catarata → 65+ → Hipertensão/alta miopia → Checkup.</li>
-    <li><b>Prazo:</b> conta a partir dos últimos exames (ou do último atendimento, se não fez exame). Retina tratada 3 meses; diabetes, glaucoma e catarata a operar 6 meses; pós-catarata 6 meses no 1º ano e depois 12; sem fator de risco 12 meses. Entra em "Enviar agora" quando vence; aparece em "Vence em até 30 dias" antes.</li>
-    <li><b>Mensagem:</b> tom humano e sério, sem emojis e sem detalhar exames nem diagnósticos (a indicação é feita na consulta). Na tela, os exames que o paciente <b>nunca fez</b> aparecem marcados como NOVO, para a equipe.</li>
-    <li><b>Sai da lista sozinho</b> quando marca retorno na agenda. Lembrete enviado, adiado (30 dias) ou "não enviar" ficam registrados.</li></ol>
-    <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Grupo</th><th>Prazo</th><th>Exames do grupo</th><th>Por quê</th></tr></thead><tbody>${EX_GRUPOS.map(G=>`<tr><td><b>${G.nome}</b></td><td>${G.k==="retdiab"?"3 meses (já tratada) · 6 meses":G.k==="poscir"?"6 meses no 1º ano · depois 12":["checkup","idoso","has"].includes(G.k)?"12 meses (lembrete aos 11)":G.dias>=365?"12 meses":Math.round(G.dias/30)+" meses"}</td><td>${G.ex.join(", ")}</td><td style="white-space:normal;font-size:.8rem;color:var(--soft)">${G.por}</td></tr>`).join("")}</tbody></table></div>
-    <div class="sub" style="font-size:.76rem">Referências: AAO Preferred Practice Pattern (Comprehensive Adult Medical Eye Evaluation, 2026; Diabetic Retinopathy). Os exames são sugestão do sistema; a indicação final é da Dra. na consulta.</div></details>
-  ${blocoResultado()}
-  ${exFiltroClin(base0)}
-  <div class="exgs">${EX_GRUPOS.map(gcard).join("")}</div>
-  ${exSubgrupos(base1,gr)}
-  <div class="stats">${ch("enviar","late","Enviar agora (prazo vencido)")}${ch("breve","warn","Vence em até 30 dias")}${ch("enviado","ok","Lembrete enviado")}${ch("marcado","ok","Retorno já marcado")}${ch("adiado","","Adiados")}${ch("nao","","Não enviar")}</div>
-  <div class="ptool-nota"><span>O grupo vem do histórico (procedimentos, exames feitos e idade); diabetes e outras condições a equipe marca no paciente. Os exames sugeridos são uma sugestão do sistema: a indicação final é da Dra. na consulta. Pacientes em ciclo de injeção ficam de fora (já são acompanhados lá).</span>${gr?`<span><button class="linkbtn" data-pset="exGr=">Ver todos os grupos</button></span>`:""}</div>
-  ${S.exSemTabela?`<div class="empty" style="margin-bottom:10px">Envios e condições estão sendo guardados só neste aparelho. Para valer para toda a equipe, rode uma vez o arquivo <b>controle/sql/2026-11-12-exames-lembretes.sql</b> no SQL Editor do Supabase.</div>`:""}
-  <div class="inj-box"><div class="inj-list">${L.map(linha).join("")||'<div class="empty">Ninguém nesta lista. 👏</div>'}</div></div>`;
-}
 // Resultado das mensagens: quem recebeu o lembrete e depois apareceu na agenda do prontuário (agendado ou atendido)
 function resultadoCampanha(dias){
   const lim=iso(addDias(hoje(),-(dias||90))), h=hojeISO();
@@ -2766,18 +2234,6 @@ function resultadoCampanha(dias){
     const atendido=vs.find(a=>a.status==="FINISHED"), marcado=vs.find(a=>a.data>=h&&a.status!=="FINISHED"); const P=porK[l.paciente];
     return {l,P,grupo:P?EX_G[P.g]?.nome||P.g:"—",local:P?.local||"—",st:atendido?"atendido":marcado?"marcado":"sem",data:(atendido||marcado)?.data||null,dias:(atendido||marcado)?diff(parse((atendido||marcado).data),parse(l.em)):null}; });
   return linhas;
-}
-function blocoResultado(){
-  const dias=S.exResDias||90, L=resultadoCampanha(dias); if(!L.length) return `<details class="panel resumo"><summary><b>Resultado das mensagens</b> · ainda sem envios registrados nos últimos ${dias} dias</summary></details>`;
-  const n=k=>L.filter(x=>x.st===k).length, tot=L.length, ok=n("atendido")+n("marcado"), pct=v=>tot?Math.round(100*v/tot)+"%":"—";
-  const por=(campo)=>{ const g={}; L.forEach(x=>{ const k=x[campo]; g[k]=g[k]||{t:0,a:0,m:0}; g[k].t++; if(x.st==="atendido") g[k].a++; if(x.st==="marcado") g[k].m++; }); return Object.entries(g).sort((a,b)=>b[1].t-a[1].t).map(([k,v])=>`<tr><td>${esc(k)}</td><td>${v.t}</td><td>${v.m}</td><td>${v.a}</td><td><b>${Math.round(100*(v.a+v.m)/v.t)}%</b></td></tr>`).join(""); };
-  const temp=L.filter(x=>x.dias!=null).map(x=>x.dias).sort((a,b)=>a-b), med=temp.length?temp[Math.floor(temp.length/2)]:null;
-  return `<details class="panel resumo"><summary><b>Resultado das mensagens</b> · ${tot} enviadas · <b>${ok} voltaram para a agenda (${pct(ok)})</b></summary>
-    <div class="seg" style="margin:8px 0">${[30,90,180].map(d=>`<button data-pset="exResDias=${d}" aria-pressed="${dias===d}">Últimos ${d} dias</button>`).join("")}</div>
-    <div class="stats"><div class="stat"><b>${tot}</b><span>mensagens enviadas</span></div><div class="stat ok"><b>${n("marcado")}</b><span>já têm consulta marcada</span></div><div class="stat ok"><b>${n("atendido")}</b><span>já foram atendidos</span></div><div class="stat"><b>${n("sem")}</b><span>ainda não voltaram</span></div>${med!=null?`<div class="stat"><b>${med} dias</b><span>tempo típico até a consulta</span></div>`:""}</div>
-    <div class="sub" style="font-size:.78rem;margin:6px 0">Conta como "voltou" quem aparece na agenda do prontuário (EyecareBI ou Amigo) com consulta <b>depois</b> da data da mensagem, marcada ou já atendida. Cancelados e faltas não contam.</div>
-    <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Grupo</th><th>Enviadas</th><th>Marcaram</th><th>Atendidos</th><th>Retorno</th></tr></thead><tbody>${por("grupo")}</tbody></table></div>
-    <div class="tbl-wrap" style="margin-top:8px"><table class="tbl"><thead><tr><th>Clínica</th><th>Enviadas</th><th>Marcaram</th><th>Atendidos</th><th>Retorno</th></tr></thead><tbody>${por("local")}</tbody></table></div></details>`;
 }
 async function marcaExame(P,status,extra){
   const row={paciente:P.k,nome:P.nome,base_data:P.base,status,em:hojeISO(),por:S.user?.email||null,...(extra||{})};
@@ -2795,8 +2251,6 @@ function sexoDe(P){ const c=exCond(P.k); if(c.includes("sexo_f")) return "f"; if
   const n=String(P.nome||"").trim().split(/\s+/)[0].toUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
   if(NOMES_F.has(n)) return "f"; if(NOMES_M.has(n)) return "m";
   if(/(A|ANE|ANNE|ENE|INE|YNE|ICE|ISE|ETE|ETH|IDE|ILDE|ELLE|ELE|LLE|IANE|EIRE|EIDE|URDES|IRES|NNY|LLY|ILY|ILI|YM|YN|RAH)$/.test(n)) return "f"; return "m"; }
-const exMin=e=>/^OCT/.test(e)?e:e.charAt(0).toLowerCase()+e.slice(1);
-const listaPt=a=>a.length<=1?(a[0]||""):a.slice(0,-1).join(", ")+" e "+a.at(-1);
 // Qual mensagem: pelo grupo de risco; no checkup, pela ação (nunca fez / incompletos / anual)
 function chaveExMsg(P){ return P.g==="poscir"?"poscir":P.g==="retdiab"?(P.tratada?"retina":"diabetes"):P.g==="retina"?"retina":P.g==="diabetes"?"diabetes":["glaucoma","suspglauc"].includes(P.g)?"glaucoma":["uveite","ceratocone"].includes(P.g)?"glaucoma":P.g==="catarata"?"catarata":P.abord==="nunca"?"nunca":P.abord==="onze"?"onze":P.abord==="incompleto"?"incompleto":"anual"; }
 function contatoAgenda(local){ return /^OA\b/.test(local||"")?"Para agendar, responda esta mensagem ou chame no WhatsApp: https://drarenatabertazzi.com.br/agendar\nSe preferir ligar: (63) 3215-3335."
@@ -2819,13 +2273,6 @@ function textoExMsg(P,modelo){
     ano:String(proxAno),meses:String(Math.floor((P.diasAt||0)/30)),data_mes:mesAno(d),data_atend:br(P.base)};
   return nvAssina((modelo||exMsgDe(key)).replace(/\{trat\}\s+/g,trt?"{trat} ":"").replace(/\{(\w+)\}/g,(m,k)=>V[k]!==undefined?V[k]:m).replace(/\n{3,}/g,"\n\n").trim());
 }
-function folhaExWhats(P){
-  const f=telIntl(P.tel), G=EX_G[P.g];
-  abrir(`<header><div><h2>${esc(nomeCurto(P.nome))}</h2><div class="sub">${G.nome} · ${esc(P.plano)} · último atendimento ${br(P.base)} · ${esc(P.tel||"sem telefone")}</div></div><button class="close" data-close aria-label="Fechar">×</button></header>
-  <form id="fex" class="form"><label>Mensagem (pode ajustar antes de enviar)<textarea id="exTxt" rows="10">${esc(textoExMsg(P))}</textarea></label><button class="btn okb" type="submit">Abrir WhatsApp e marcar como enviado</button></form>`);
-  nvPrevia("#exTxt",P.nome);
-  $("#fex").addEventListener("submit",e=>{ e.preventDefault(); window.open(`https://api.whatsapp.com/send?phone=${f}&text=${encodeURIComponent($("#exTxt").value)}`,"_blank","noopener"); fechar(); marcaExame(P,"enviado"); });
-}
 function folhaExMsg(){
   const g=EX_MSG[S.exMsgG]?S.exMsgG:"anual";
   abrir(`<header><div><h2>Mensagens por grupo</h2><div class="sub">Use {trat} (Sr./Sra.), {nome}, {ultima} (últimos exames ou última consulta, com a data e há quanto tempo), {intervalo} (3 ou 6 meses, pelo grupo), {pronome}/{Pronome} (o senhor/a senhora), {data_consulta} (12 de março de 2026), {tempo} (há quanto tempo), {cirurgia}, {revisao}, {ano_novo} (só de nov a jan), {aviso_catarata} e {contato} (telefones da clínica do paciente)</div></div><button class="close" data-close aria-label="Fechar">×</button></header>
@@ -2836,28 +2283,6 @@ function folhaExMsg(){
   $("#exMsgG").addEventListener("change",e=>{ S.exMsgG=e.target.value; folhaExMsg(); });
   $("#fexm").addEventListener("submit",e=>{ e.preventDefault(); try{ localStorage.setItem("exMsg7_"+g,$("#exMsgTx").value); }catch(err){} fechar(); toast("Mensagem salva ✔"); });
   $("#exMsgPad").addEventListener("click",()=>{ $("#exMsgTx").value=EX_MSG[g]; });
-}
-function folhaExImport(){
-  abrir(`<header><div><h2>Importar diagnósticos</h2><div class="sub">Planilha ou CSV exportado do prontuário com o nome do paciente e o CID ou diagnóstico</div></div><button class="close" data-close aria-label="Fechar">×</button></header>
-  <div class="form"><p class="sub" style="margin:0">No EyecareBI ou no Amigo, exporte um relatório de pacientes com <b>CID / diagnóstico / comorbidades</b> (Excel ou CSV). O portal procura a coluna do nome e as colunas de CID/diagnóstico/antecedentes e reconhece: diabetes (E10–E14), retinopatia diabética (H36.0), glaucoma (H40), DMRI (H35.3), descolamento (H33), catarata (H25–H26), pseudofacia (Z96.1), hipertensão (I10) e alta miopia (H52.1), também pelo texto.</p>
-  <label>Arquivo<input type="file" id="exImpF" accept=".xlsx,.xls,.csv"></label><div id="exImpR"></div></div>`);
-  $("#exImpF").addEventListener("change",async e=>{ const f=e.target.files[0]; if(!f) return; const out=$("#exImpR"); out.innerHTML='<div class="sub">Lendo…</div>';
-    try{ const X=await carregaLib("https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js","XLSX"); const wb=X.read(await f.arrayBuffer(),{type:"array"});
-      const rows=wb.SheetNames.flatMap(n=>X.utils.sheet_to_json(wb.Sheets[n],{defval:""}));
-      if(!rows.length){ out.innerHTML='<div class="msg err">Planilha vazia.</div>'; return; }
-      const cols=Object.keys(rows[0]); const cN=cols.find(c=>/NOME|PACIENTE/i.test(c)); const cD=cols.filter(c=>c!==cN&&/CID|DIAGN|HIP[OÓ]TESE|ANTECED|COMORB|DOEN|CONDI|PROBLEMA|HIST/i.test(c));
-      if(!cN||!cD.length){ out.innerHTML=`<div class="msg err">Não achei a coluna do nome e/ou de diagnóstico. Colunas encontradas: ${esc(cols.join(", "))}</div>`; return; }
-      const conhecidos=new Set(pacientesExames().map(P=>P.k)); const novo={};
-      rows.forEach(r=>{ const k=chaveNome(r[cN]); if(!k) return; const t=cD.map(c=>String(r[c]||"")).join(" | ").toUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g,""); const cs=EX_CID.filter(([,re])=>re.test(t)).map(([c])=>c); if(!cs.length) return; (novo[k]=novo[k]||{nome:r[cN],c:new Set()}); cs.forEach(c=>novo[k].c.add(c)); });
-      const ks=Object.keys(novo), achados=ks.filter(k=>conhecidos.has(k)); const cont={}; ks.forEach(k=>novo[k].c.forEach(c=>cont[c]=(cont[c]||0)+1));
-      out.innerHTML=`<div class="msg info">${rows.length} linhas · ${ks.length} pacientes com diagnóstico reconhecido (${achados.length} estão na lista de Exames).<br>${EX_COND.filter(([c])=>cont[c]).map(([c,t])=>`${t}: <b>${cont[c]}</b>`).join(" · ")}</div><button class="btn" id="exImpOk">Salvar diagnósticos</button>`;
-      $("#exImpOk").addEventListener("click",async()=>{ fechar(); let ok=0, local=false;
-        const linhas=ks.map(k=>{ const ant=exCond(k); return {paciente:k,nome:novo[k].nome,condicoes:[...new Set([...ant,...novo[k].c])],atualizado_em:new Date().toISOString(),por:S.user?.email||null}; });
-        for(let i=0;i<linhas.length;i+=200){ const r=await sb.from("paciente_condicoes").upsert(linhas.slice(i,i+200)); if(r.error){ local=true; break; } ok+=Math.min(200,linhas.length-i); }
-        if(local){ let o={}; try{ o=JSON.parse(localStorage.getItem("exConds")||"{}"); }catch(err){} linhas.forEach(l=>o[l.paciente]=l.condicoes); try{ localStorage.setItem("exConds",JSON.stringify(o)); }catch(err){} toast(`${linhas.length} pacientes salvos neste aparelho ✔`); }
-        else { await carregaExLemb(); toast(`${ok} pacientes com diagnóstico salvos ✔`); }
-        S._exC=S._exT=null; render(); });
-    }catch(err){ out.innerHTML=`<div class="msg err">${esc(err.message)}</div>`; } });
 }
 function folhaExCond(P){
   const at=exCondTodas(P.k), auto=exCondAuto(P.k);
@@ -3056,183 +2481,18 @@ function folhaImportRepasse(){
     fechar(); toast(`Repasse de ${loc} importado ✔ · ${rows.length} itens`); S.repSel=data.id; await carregar(); render(); });
 }
 
-function grupoCir(c){ const p=String(c.procedimento||"").toUpperCase(); if(/VVPP|PEELING|RETINECT|LAVAGEM/.test(p)) return "vvpp"; if(/FACO/.test(p)) return "faco"; if(/PTG|PTER/.test(p)) return "ptg"; if(/CALAZ/.test(p)) return "calazio"; return "outras"; }
-function grupoInj(c){ const p=String(c.procedimento||"").toUpperCase(); if(/AVASTIN/.test(p)) return "avastin"; if(/EYLIA/.test(p)) return "eylia"; return "outras"; }
-function passaProc(c,f){ if(!f) return true; const [t,sub]=f.split(":"); const tipo={cir:"cirurgia",inj:"injecao"}[t]||t; if(c.tipo!==tipo) return false; if(!sub) return true; return (tipo==="cirurgia"?grupoCir(c):grupoInj(c))===sub; }
-function passaPag(c,f){ return !f||(f==="convenio"?ehConv(c):!ehConv(c)); }
-function passaSit(c,f){ if(!f) return true; if(f==="travados") return situacaoInd(c).nivel==="late"; if(f==="atencao") return !!situacaoInd(c).nivel; if(f==="alto") return c.interesse==="alto"; return true; }
-function filtroInd(c){ return passaProc(c,S.fProc)&&passaPag(c,S.fPag)&&passaSit(c,S.fSit); }
 // atalhos antigos (Painel → Indicações com filtro)
 function aplicaFiltroInd(f){ S.fProc=""; S.fPag=""; S.fSit=""; if(["cirurgia","injecao","laser"].includes(f)) S.fProc=f; else if(["convenio","particular"].includes(f)) S.fPag=f; else if(["atencao","travados","alto"].includes(f)) S.fSit=f; }
-function barraFiltrosInd(todos){
-  const loc=todos.filter(noLocal); const cnt=(fn)=>loc.filter(fn).length;
-  const op=(v,tx,n,sel)=>`<option value="${v}" ${sel===v?"selected":""}>${tx}${n!==undefined?` (${n})`:""}</option>`;
-  const base=loc.filter(c=>passaPag(c,S.fPag)&&passaSit(c,S.fSit));
-  const nP=f=>base.filter(c=>passaProc(c,f)).length; const fp=S.fProc||"";
-  const proc=`<select id="selProc">${op("","Todos os procedimentos",nP(""),fp)}
-    <optgroup label="Cirurgia">${op("cirurgia","Todas as cirurgias",nP("cirurgia"),fp)}${op("cir:faco","Faco (catarata)",nP("cir:faco"),fp)}${op("cir:vvpp","VVPP / retina (inclui Faco + VVPP)",nP("cir:vvpp"),fp)}${op("cir:ptg","Pterígio",nP("cir:ptg"),fp)}${op("cir:calazio","Calázio",nP("cir:calazio"),fp)}${op("cir:outras","Outras cirurgias",nP("cir:outras"),fp)}</optgroup>
-    <optgroup label="Injeção">${op("injecao","Todas as injeções",nP("injecao"),fp)}${op("inj:avastin","Avastin",nP("inj:avastin"),fp)}${op("inj:eylia","Eylia",nP("inj:eylia"),fp)}${op("inj:outras","Outras / sem medicação",nP("inj:outras"),fp)}</optgroup>
-    <optgroup label="Laser">${op("laser","Laser",nP("laser"),fp)}</optgroup></select>`;
-  const b2=loc.filter(c=>passaProc(c,S.fProc)&&passaSit(c,S.fSit));
-  const pag=`<select id="selPag">${op("","Convênio e particular",b2.length,S.fPag||"")}${op("convenio","Convênio",b2.filter(ehConv).length,S.fPag||"")}${op("particular","Particular",b2.filter(c=>!ehConv(c)).length,S.fPag||"")}</select>`;
-  const b3=loc.filter(c=>passaProc(c,S.fProc)&&passaPag(c,S.fPag));
-  const sit=`<select id="selSit">${op("","Todas as situações",b3.length,S.fSit||"")}${op("atencao","Pedindo ação",b3.filter(c=>passaSit(c,"atencao")).length,S.fSit||"")}${op("travados","Convênio parado",b3.filter(c=>passaSit(c,"travados")).length,S.fSit||"")}${op("alto","Interesse alto",b3.filter(c=>passaSit(c,"alto")).length,S.fSit||"")}</select>`;
-  const ativo=S.fLocal||S.fProc||S.fPag||S.fSit;
-  return `<div class="filtros">${selLocal(todos).replace('<label class="loc-sel"><span>Clínica</span>','<label class="fcampo"><span>Clínica</span>')}
-    <label class="fcampo"><span>Procedimento</span>${proc}</label>
-    <label class="fcampo"><span>Pagamento</span>${pag}</label>
-    <label class="fcampo"><span>Situação</span>${sit}</label>
-    ${ativo?`<button class="linkbtn flimpa" data-act="limpa-fi">Limpar filtros ✕</button>`:""}</div>`;
-}
-function selLocal(base){
-  base=base||S.casos;
-  return `<label class="loc-sel"><span>Clínica</span><select id="selLocal">${[["","Todos os locais",base.length],...LOCAIS.map(l=>[l,l,base.filter(c=>c.local===l).length]),["sem","Sem local",base.filter(c=>!c.local).length]].filter(([v,,n])=>v!=="sem"||n).map(([v,tx,n])=>`<option value="${v}" ${(S.fLocal||"")===v?"selected":""}>${tx} (${n})</option>`).join("")}</select></label>`;
-}
 function urlLentes(){ const p=location.pathname; return (p.endsWith("/")||p.endsWith(".html")) ? "lentes.html" : p+"/lentes.html"; }
 function telaLentes(){
   return `<div class="sec-head"><div><h2>Simulador de lentes</h2><div class="sub">Para usar na consulta · valores da tabela de preços (ICOG ou OA/OPUS, com ou sem plano)</div></div><button class="btn ghost" data-act="precos">Editar tabela de preços</button></div>
   <iframe id="frLentes" src="${urlLentes()}" title="Simulador de lentes" style="width:100%;height:1900px;border:0;border-radius:18px;background:#f4f7fb"></iframe>`;
 }
 window.addEventListener("message",e=>{ const d=e.data||{}; if(d.tipo==="altura"){ const f=document.getElementById("frLentes"); if(f&&d.h) f.style.height=(d.h+20)+"px"; } });
-function telaInd(){
-  const todos=S.casos.filter(c=>[...ABERTAS,"fechado"].includes(c.etapa) && (c.etapa!=="fechado" || c.tipo==="cirurgia" || (c.fechado_em && desde(c.fechado_em)<=7)));
-  const base=todos.filter(noLocal).filter(filtroInd);
-  const cols = ETAPAS_IND.map(([k,t,desc,prazo])=>{
-    const items=base.filter(c=>c.etapa===k).sort((a,b)=>({alto:0,medio:1,baixo:2,fechado:3}[a.interesse||"medio"]-{alto:0,medio:1,baixo:2,fechado:3}[b.interesse||"medio"])||(a.etapa_desde||"").localeCompare(b.etapa_desde||""));
-    const n=items.filter(c=>situacaoInd(c).nivel).length;
-    return `<section class="col" data-drop="${k}" data-board="ind"><h3><span>${t}</span><span class="count">${items.length}</span></h3><div class="col-desc">${desc}${n?` · <b style="color:var(--warn)">${n} pedindo ação</b>`:""}</div>${items.map(cardInd).join("")||'<div class="empty drop-hint">Solte um card aqui</div>'}</section>`;
-  }).join("");
-  const perdidos=S.casos.filter(c=>c.etapa==="desistiu"&&noLocal(c)).length;
-  return `<div class="sec-head"><div><h2>Indicações</h2><div class="sub">Arraste pela alça ⠿ · toque no selo de interesse para mudar · no celular use “→” ou “⋯”</div></div><button class="btn" data-act="novo">+ Nova indicação</button></div>
-  ${barraFiltrosInd(todos)}
-  <div class="board" id="board">${cols}</div>
-  <section class="col col-out" data-drop="desistiu" data-board="ind"><h3><span>Perdido / não fará</span><span class="count">${perdidos}</span></h3><div class="col-desc">Solte aqui quem desistiu. O card sai do quadro, mas fica no histórico do paciente.</div></section>`;
-}
 
 /* ===== Pipelines únicos por procedimento (indicação → execução) + arquivadas ===== */
-const DIAS_ARQ = 90;
-function tabDoFiltro(){ const f=S.fProc||""; if(/^(inj|injecao)/.test(f)){ S.fProc=""; return "trat"; } if(f==="laser"){ S.fProc=""; return "laser"; } if(f==="cirurgia") S.fProc=""; return "cir"; }
-function ultAtiv(c){ const ds=[c.etapa_desde,c.data_indicacao,c.orcamento_em,c.ultimo_contato,...S.sessoes.filter(x=>x.caso_id===c.id).flatMap(x=>[x.data_realizada,x.data_prevista])].filter(Boolean).sort(); return ds.at(-1)||null; }
-function arquivada(c){ if(![...ABERTAS,"em_tratamento"].includes(c.etapa)) return false; const u=ultAtiv(c); const d=u?desde(u):null; return d!==null&&d>DIAS_ARQ; }
-const PIPE = {
-  cirurgia:{titulo:"Cirurgias", sub:"Da indicação até a alta · arraste pela alça ⠿", cols:[
-    ["indicado","Nova indicação","Enviar orçamento (particular) ou guia (convênio)",3],
-    ["orcamento","Orçamento / guia · aguardando","Esperando o paciente decidir ou o convênio autorizar",15,["orcamento","aguardando"]],
-    ["duvida","Em dúvida · aquecendo","Enviar um vídeo ou conteúdo por semana para dar segurança",AQUECER_DIAS],
-    ["fechado","Fechado · agenda","Sem data = marcar no centro cirúrgico · com data = agendado",null,["fechado","agendado"]],
-    ["realizado","Operado · fazer contato","Ligar ou mandar WhatsApp no dia seguinte",1,["realizado","pos_op"],c=>!posDe(c)?.contato_em],
-    ["pos_op","Em contato · pós-op","Contato feito · retornos 1, 7 e 30 dias",45,["realizado","pos_op"],c=>!!posDe(c)?.contato_em]]},
-  injecao:{titulo:"Injeções", sub:"Da indicação ao ciclo de aplicações · agendar a partir de D+14 · vence em D+30", cols:[
-    ["indicado","Nova indicação","Enviar orçamento ou guia",3],
-    ["orcamento","Orçamento / guia · aguardando","Esperando o paciente decidir ou o convênio autorizar",15,["orcamento","aguardando"]],
-    ["duvida","Em dúvida · aquecendo","Enviar um vídeo ou conteúdo por semana para dar segurança",AQUECER_DIAS],
-    ["em_tratamento","Em tratamento","Ciclo de aplicações com as datas",null],
-    ["finalizado","Concluído","Últimos 60 dias",null]]},
-  laser:{titulo:"Laser", sub:"Da indicação às sessões realizadas", cols:[
-    ["indicado","Nova indicação","Enviar orçamento ou guia",3],
-    ["orcamento","Orçamento / guia · aguardando","Esperando o paciente decidir ou o convênio autorizar",15,["orcamento","aguardando"]],
-    ["duvida","Em dúvida · aquecendo","Enviar um vídeo ou conteúdo por semana para dar segurança",AQUECER_DIAS],
-    ["em_tratamento","Agendar / sessões","Marcar e registrar as sessões",null],
-    ["finalizado","Realizado","Últimos 60 dias",null]]},
-};
-const SUBS = { cirurgia:[["faco","Faco (catarata)"],["vvpp","VVPP / retina (inclui Faco + VVPP)"],["ptg","Pterígio"],["calazio","Calázio"],["outras","Outras cirurgias"]],
-  injecao:[["avastin","Avastin"],["eylia","Eylia"],["outras","Outras / sem medicação"]], laser:[] };
-function passaSub(c){ const f=S.fSub; if(!f) return true; return (c.tipo==="cirurgia"?grupoCir(c):grupoInj(c))===f; }
-function passaSitP(c,f){ if(!f) return true; if(ABERTAS.includes(c.etapa)) return passaSit(c,f);
-  if(f==="atencao"&&c.etapa==="em_tratamento"){ const e=statusTrat(c).estado; return ["late","lembrar","primeira"].includes(e); }
-  if(f==="alto") return c.interesse==="alto"; return false; }
-function barraFiltrosPipe(todos,tipo){
-  const loc=todos.filter(noLocal); const op=(v,tx,n,sel)=>`<option value="${v}" ${sel===v?"selected":""}>${tx}${n!==undefined?` (${n})`:""}</option>`;
-  const subs=SUBS[tipo];
-  const b1=loc.filter(c=>passaPag(c,S.fPag)&&passaSitP(c,S.fSit));
-  const sub=subs.length?`<label class="fcampo"><span>Procedimento</span><select id="selSub">${op("","Todos",b1.length,S.fSub||"")}${subs.map(([k,t])=>op(k,t,b1.filter(c=>(tipo==="cirurgia"?grupoCir(c):grupoInj(c))===k).length,S.fSub||"")).join("")}</select></label>`:"";
-  const b2=loc.filter(c=>passaSub(c)&&passaSitP(c,S.fSit));
-  const pag=`<label class="fcampo"><span>Pagamento</span><select id="selPag">${op("","Convênio e particular",b2.length,S.fPag||"")}${op("convenio","Convênio",b2.filter(ehConv).length,S.fPag||"")}${op("particular","Particular",b2.filter(c=>!ehConv(c)).length,S.fPag||"")}</select></label>`;
-  const b3=loc.filter(c=>passaSub(c)&&passaPag(c,S.fPag));
-  const sit=`<label class="fcampo"><span>Situação</span><select id="selSit">${op("","Todas",b3.length,S.fSit||"")}${op("atencao","Pedindo ação",b3.filter(c=>passaSitP(c,"atencao")).length,S.fSit||"")}${op("travados","Convênio parado",b3.filter(c=>passaSitP(c,"travados")).length,S.fSit||"")}${op("alto","Interesse alto",b3.filter(c=>passaSitP(c,"alto")).length,S.fSit||"")}</select></label>`;
-  const ativo=S.fLocal||S.fSub||S.fPag||S.fSit;
-  return `<div class="filtros">${selLocal(todos).replace('<label class="loc-sel"><span>Clínica</span>','<label class="fcampo"><span>Clínica</span>')}${sub}${pag}${sit}${ativo?`<button class="linkbtn flimpa" data-act="limpa-fi">Limpar filtros ✕</button>`:""}</div>`;
-}
-function cardArq(c){
-  const p=pacOf(c), u=ultAtiv(c);
-  return `<div class="item arq" data-card="${c.id}">
-    <div class="row"><span class="grip" data-grip="${c.id}" aria-hidden="true">⠿</span><div class="name"><button data-pac="${p.id}">${esc(nomeCurto(p.nome))}</button></div>${chipPag(c)}</div>
-    <div class="meta">${esc(c.procedimento||TIPO_LABEL[c.tipo])}${c.olho?" · "+esc(c.olho):""}${c.local?" · "+esc(c.local):""}</div>
-    <div class="meta">Parado em <b>${esc(ETAPA_LABEL[c.etapa]||c.etapa)}</b>${u?` · último movimento ${br(u)} (${desde(u)} dias)`:""}</div>
-    <div class="row" style="justify-content:space-between">${contato(p.telefone)}<span class="actions"><button class="btn small ghost" data-act="reativar" data-id="${c.id}">↺ Reativar</button><button class="btn small ghost" data-act="mover-ind" data-to="desistiu" data-id="${c.id}">Perdido</button></span></div>
-  </div>`;
-}
 function posDe(c){ return S.pos.find(p=>p.caso_id===c.id&&!p.sessao_id)||null; }
-function blocoPosCard(c){
-  const po=posDe(c), d=c.data_realizado?desde(c.data_realizado):null, key=`${c.id}|`;
-  const quando=d===null?"":d===0?"Operado hoje":d===1?"Operado ontem":`D+${d} do pós`;
-  const marco=d===null?"":d<1?"retorno D+1 amanhã":d<7?`retorno D+7 em ${7-d} dia${7-d>1?"s":""}`:d<30?`retorno D+30 em ${30-d} dias`:"pós de 30 dias concluído";
-  return `<div class="pos-card"><div class="row"><span class="chip ${d===0?"blue":""}">${quando}</span>${marco?`<small>${marco}</small>`:""}</div>
-    <table class="pos-t"><tr><td>Contato</td><td>${po?.contato_em?`<span class="fl ok">✔ ${dm(po.contato_em)}</span>`:`<button class="btn small ghost" data-act="pos-contato" data-key="${key}">Contato feito</button>`}</td></tr>
-    <tr><td>WhatsApp pós</td><td>${po?.whatsapp_em?`<span class="fl ok">✔ ${dm(po.whatsapp_em)}</span>`:`<button class="btn small okb" data-act="pos-whats" data-key="${key}">Enviar</button>`}</td></tr></table></div>`;
-}
-function telaPipe(tipo,semCab){
-  const P=PIPE[tipo]; if(S.fSubTipo!==tipo){ S.fSub=""; S.fSubTipo=tipo; }
-  const todos=S.casos.filter(c=>c.tipo===tipo&&!["desistiu"].includes(c.etapa));
-  const base=todos.filter(noLocal).filter(c=>passaSub(c)&&passaPag(c,S.fPag)&&passaSitP(c,S.fSit));
-  const etEf=c=>(["fechado","agendado"].includes(c.etapa)&&c.data_realizado&&(!c.data_agendada||c.data_agendada<=c.data_realizado))?"realizado":c.etapa;
-  const ativos=base.filter(c=>!arquivada(c)), arqs=base.filter(arquivada);
-  const ordInt=c=>({alto:0,medio:1,baixo:2,fechado:3}[c.interesse||"medio"]);
-  const ordTrat={late:0,lembrar:1,primeira:2,avaliar:3,agendado:4,ok:5,fim:6,pausa:7};
-  const cols=P.cols.map(([k,t,desc,prazo,etapas,filtro])=>{
-    const es=etapas||[k];
-    let items=ativos.filter(c=>es.includes(etEf(c))&&(!filtro||filtro(c)));
-    if(k==="finalizado") items=items.filter(c=>desde(c.etapa_desde)===null||desde(c.etapa_desde)<=60);
-    if(ABERTAS.includes(k)) items.sort((a,b)=>ordInt(a)-ordInt(b)||(a.etapa_desde||"").localeCompare(b.etapa_desde||""));
-    else if(k==="fechado") items.sort((a,b)=>(a.data_agendada||"0").localeCompare(b.data_agendada||"0"));
-    else if(k==="pos_op"||k==="realizado") items.sort((a,b)=>(b.data_realizado||"").localeCompare(a.data_realizado||""));
-    else if(k==="em_tratamento") items.sort((a,b)=>ordTrat[statusTrat(a).estado]-ordTrat[statusTrat(b).estado]);
-    else items.sort((a,b)=>(b.etapa_desde||"").localeCompare(a.etapa_desde||""));
-    const n=items.filter(c=>ABERTAS.includes(c.etapa)&&situacaoInd(c).nivel).length; const nPos=k==="realizado"?items.length:0;
-    const card=c=> ABERTAS.includes(c.etapa)||(c.etapa==="fechado"&&false) ? cardInd(c) : (tipo==="cirurgia" ? cardExe(c) : cardTrat(c));
-    return `<section class="col ${k==="em_tratamento"?"larga":""}" data-drop="${k}" data-etapas="${es.join(",")}"><h3><span>${t}</span><span class="count">${items.length}</span></h3><div class="col-desc">${desc}${prazo?` · meta ${prazo} dias`:""}${n?` · <b style="color:var(--warn)">${n} pedindo ação</b>`:""}${nPos?` · <b style="color:var(--warn)">${nPos} aguardando contato</b>`:""}</div>${items.map(card).join("")||'<div class="empty drop-hint">Solte um card aqui</div>'}</section>`;
-  }).join("");
-  const colArq=`<section class="col col-arq"><h3><span>🗄 Arquivadas</span><span class="count">${arqs.length}</span></h3><div class="col-desc">Sem movimento há mais de ${DIAS_ARQ} dias. Continuam guardadas para ações futuras (campanha, retorno). Use ↺ Reativar ou arraste para uma etapa.</div>${arqs.sort((a,b)=>(ultAtiv(b)||"").localeCompare(ultAtiv(a)||"")).map(cardArq).join("")||'<div class="empty">Nenhuma arquivada.</div>'}</section>`;
-  const perdidos=S.casos.filter(c=>c.tipo===tipo&&c.etapa==="desistiu"&&noLocal(c)).length;
-  return `${semCab?`<div class="sub" style="margin-bottom:8px">${P.sub}</div>`:`<div class="sec-head"><div><h2>${P.titulo}</h2><div class="sub">${P.sub}</div></div><button class="btn" data-act="novo">+ Nova indicação</button></div>`}
-  ${tipo!=="cirurgia"?`<div class="legend"><span class="chip late">D+30 vencida</span><span class="chip warn">D+14 agendar</span><span class="chip ok">em dia / agendada</span><span class="chip blue">ciclo completo</span></div>`:""}
-  ${barraFiltrosPipe(todos,tipo)}
-  <div class="board" id="board">${cols}${colArq}</div>
-  <section class="col col-out" data-drop="desistiu"><h3><span>Perdido / não fará</span><span class="count">${perdidos}</span></h3><div class="col-desc">Solte aqui quem desistiu. O card sai do quadro, mas fica no histórico do paciente.</div></section>`;
-}
-function telaCir(){
-  const todasCir=S.casos.filter(c=>c.tipo==="cirurgia"&&ETAPAS_EXE.some(([k])=>k===c.etapa));
-  const list=todasCir.filter(noLocal);
-  const cols=ETAPAS_EXE.map(([k,t,desc,prazo])=>{
-    let items=list.filter(c=>c.etapa===k);
-    if(k==="finalizado") items=items.filter(c=>desde(c.etapa_desde)<=60);
-    items.sort((a,b)=>k==="agendado"?(a.data_agendada||"").localeCompare(b.data_agendada||""):(a.etapa_desde||"").localeCompare(b.etapa_desde||""));
-    return `<section class="col" data-drop="${k}" data-board="exe"><h3><span>${t}</span><span class="count">${items.length}</span></h3><div class="col-desc">${desc}${prazo?` · meta ${prazo} dias`:""}</div>${items.map(cardExe).join("")||'<div class="empty drop-hint">Solte um card aqui</div>'}</section>`;
-  }).join("");
-  return `<div class="sec-head"><div><h2>Cirurgias fechadas</h2><div class="sub">Do fechamento até a alta · altas dos últimos 60 dias</div></div></div>
-  ${selLocal(todasCir)}
-  <div class="board" id="board">${cols}</div>`;
-}
 
-function telaTrat(){
-  const f=S.fTrat;
-  const todasTrat = S.casos.filter(c=>c.tipo!=="cirurgia" && !ABERTAS.includes(c.etapa));
-  let list = todasTrat.filter(noLocal);
-  list = f==="finalizados" ? list.filter(c=>["finalizado","desistiu"].includes(c.etapa)) : list.filter(c=>!["finalizado","desistiu"].includes(c.etapa));
-  if(f==="pausa") list=list.filter(c=>statusTrat(c).estado==="pausa");
-  else if(f!=="finalizados") list=list.filter(c=>statusTrat(c).estado!=="pausa");
-  if(f==="convenio") list=list.filter(ehConv);
-  if(f==="particular") list=list.filter(c=>!ehConv(c));
-  const ord={late:0,lembrar:1,primeira:2,avaliar:3,agendado:4,ok:5,fim:6,pausa:7};
-  const recente=c=>S.sessoes.filter(s=>s.caso_id===c.id).map(s=>s.data_realizada||s.data_prevista||"").sort().at(-1)||c.data_indicacao||"";
-  list = list.map(c=>[c,recente(c)]).sort((a,b)=>b[1].localeCompare(a[1])).map(x=>x[0]);
-  const fb=(k,t)=>`<button data-ft="${k}" aria-pressed="${f===k}">${t}</button>`;
-  return `<div class="sec-head"><div><h2>Injeções e laser</h2><div class="sub">Ciclos de 3 aplicações · agendar a partir de D+14 · vence em D+30 · pausa após 60 dias</div></div></div>
-  <div class="legend"><span class="chip late">D+30 vencida</span><span class="chip warn">D+14 agendar</span><span class="chip ok">em dia / agendada</span><span class="chip blue">ciclo completo</span></div>
-  ${selLocal(todasTrat)}
-  <div class="seg">${fb("ativos","Em tratamento")}${fb("convenio","Convênio")}${fb("particular","Particular")}${fb("pausa","Em pausa")}${fb("finalizados","Finalizados")}</div>
-  <div class="list">${list.map(cardTrat).join("")||'<div class="empty">Nada por aqui.</div>'}</div>`;
-}
 
 function folhaEditSessao(id){
   const s=S.sessoes.find(x=>x.id===id); if(!s) return; const c=S.casos.find(x=>x.id===s.caso_id); const p=pacOf(c); const feita=!!s.data_realizada;
@@ -3276,18 +2536,6 @@ document.addEventListener("click", async e=>{
   if(t.dataset.recdel){ if(!confirmar("Apagar esta mensagem de vez?")) return; await salvar(sb.from("recados_site").delete().eq("id",t.dataset.recdel), "Mensagem apagada"); return; }
 });
 
-function telaPac(){
-  const q=S.busca.trim().toLowerCase(), qd=q.replace(/\D/g,"");
-  const list=S.pacientes.filter(p=>!q||p.nome.toLowerCase().includes(q)||(qd&&(p.telefone||"").replace(/\D/g,"").includes(qd)));
-  return `<div class="sec-head"><div><h2>Pacientes</h2><div class="sub">${S.pacientes.length} cadastrados</div></div><button class="btn" data-act="novo">+ Nova indicação</button></div>
-  <div class="filters"><input type="search" id="busca" placeholder="Buscar por nome ou telefone" value="${esc(S.busca)}"></div>
-  <div class="list">${list.map(p=>{
-    const cs=S.casos.filter(c=>c.paciente_id===p.id);
-    return `<div class="item"><div class="row"><div class="name"><button data-pac="${p.id}">${esc(p.nome)}</button></div></div>
-      <div class="row">${cs.map(c=>`<span class="chip ${c.tipo==="cirurgia"?"":"blue"}">${TIPO_LABEL[c.tipo]}${c.procedimento?": "+esc(c.procedimento):c.olho?" "+esc(c.olho):""} · ${ETAPA_LABEL[c.etapa]}</span>`).join("")}</div>
-      <div class="row" style="justify-content:space-between">${contato(p.telefone)}<button class="btn small ghost" data-pac="${p.id}">Abrir</button></div></div>`;
-  }).join("")||'<div class="empty">Nenhum paciente encontrado.</div>'}</div>`;
-}
 
 /* ================= Folhas (modais) ================= */
 function abrir(html){ $("#sheetRoot").innerHTML = `<div class="sheet-bg" id="sbg"><div class="sheet" role="dialog" aria-modal="true">${html}</div></div>`; $("#sbg").addEventListener("click",e=>{ if(e.target.id==="sbg"||e.target.closest("[data-close]")) fechar(); }); }
@@ -3385,10 +2633,6 @@ const CLASSE_LBL={laser:["Laser","blue"],injecao:["Injeção","blue"],cirurgia:[
 const chaveNome=s=>normNome(s).split(" ").filter(w=>w&&!["DE","DA","DO","DAS","DOS","E","D"].includes(w)).join(" ");
 function historicoPac(p){ const n=chaveNome(p.nome); return (S.atend||[]).filter(a=>chaveNome(a.paciente)===n).sort((a,b)=>(b.data+(b.inicio||"")).localeCompare(a.data+(a.inicio||""))); }
 function pacPorNome(nome){ const n=chaveNome(nome); return S.pacientes.find(p=>chaveNome(p.nome)===n)||null; }
-function pendProntuario(c){ // datas no prontuário (finalizado) do mesmo tipo ainda não lançadas
-  if(!["injecao","laser"].includes(c.tipo)) return []; const p=pacOf(c); if(!p) return [];
-  const ini=c.data_indicacao||"2000-01-01"; const feitas=new Set(S.sessoes.filter(s=>s.caso_id===c.id&&s.data_realizada).map(s=>s.data_realizada));
-  return [...new Set(historicoPac(p).filter(a=>a.status==="FINISHED"&&classeItem(a.itens)===c.tipo&&a.data>=ini&&!feitas.has(a.data)).map(a=>a.data))].sort(); }
 function blocoHistorico(p){
   const H=historicoPac(p); if(!H.length) return `<div class="box"><b>📋 Histórico no prontuário</b><div class="meta">Nenhum atendimento encontrado no EyecareBI/Amigo com este nome.</div></div>`;
   const cs=S.casos.filter(c=>c.paciente_id===p.id&&!["finalizado","desistiu"].includes(c.etapa));
@@ -3408,8 +2652,8 @@ function folhaPaciente(id){
     const head=`<div class="row"><b style="flex:1">${TIPO_LABEL[c.tipo]} ${esc(c.procedimento||"")} ${esc(c.olho||"")}</b><span class="chip">${ETAPA_LABEL[c.etapa]}</span></div>
       <div class="row meta">${chipPag(c)}${c.local?`<span class="chip">${esc(c.local)}</span>`:""}${c.interesse?`<span class="chip ${INTERESSE[c.interesse][1]}">${INTERESSE[c.interesse][0]}</span>`:""}</div>
       <div class="meta">Indicação ${br(c.data_indicacao)} · Orçamento/guia ${br(c.orcamento_em)} · Fechado ${br(c.fechado_em)}${c.tipo==="cirurgia"?` · Cirurgia ${br(c.data_agendada||c.data_realizado)}`:""}</div>`;
-    const ses = c.tipo==="cirurgia" ? "" : `<div class="sesslist">${S.sessoes.filter(s=>s.caso_id===c.id).sort((a,b)=>a.ciclo-b.ciclo||a.numero-b.numero).map(s=>`<div class="sess"><span>Ciclo ${s.ciclo} · ${s.numero}ª</span><span>${s.data_realizada?"✔ "+br(s.data_realizada):"📅 "+br(s.data_prevista)}</span></div>`).join("")||'<span class="meta">Nenhuma aplicação registrada</span>'}</div>`;
-    return `<div class="box">${head}${ses}${c.obs?`<div class="meta">📝 ${esc(c.obs)}</div>`:""}${blocoLentePac(c)}<div class="actions"><button class="btn small ghost" data-act="editar" data-id="${c.id}">Editar</button></div></div>`;
+    const ses = c.tipo==="cirurgia" ? "" : `<div class="sesslist">${S.sessoes.filter(s=>s.caso_id===c.id).sort((a,b)=>a.ciclo-b.ciclo||a.numero-b.numero).map(s=>`<div class="sess ed" data-eds="${s.id}" title="Toque para corrigir a data"><span>Ciclo ${s.ciclo} · ${s.numero}ª</span><span>${s.data_realizada?"✔ "+br(s.data_realizada):"📅 "+br(s.data_prevista)}</span></div>`).join("")||'<span class="meta">Nenhuma aplicação registrada</span>'}</div>`;
+    return `<div class="box">${head}${ses}${c.obs?`<div class="meta">📝 ${esc(c.obs)}</div>`:""}${blocoLentePac(c)}<div class="actions">${["finalizado","desistiu"].includes(c.etapa)?"":`<button class="btn small" data-act="menu" data-id="${c.id}">Mudar etapa</button>${c.tipo!=="cirurgia"&&c.etapa==="em_tratamento"?`<button class="btn small ghost" data-act="agendar" data-id="${c.id}">Marcar data</button><button class="btn small ghost" data-act="aplicar" data-id="${c.id}">Registrar aplicação</button><button class="btn small ghost" data-act="ciclo" data-id="${c.id}">Novo ciclo</button><button class="btn small ghost" data-act="finalizar" data-id="${c.id}">Concluir tratamento</button>`:""}${ABERTAS.includes(c.etapa)?`<button class="btn small ghost" data-act="aquecer" data-id="${c.id}">Enviar conteúdo</button>${!ehConv(c)||c.tipo==="cirurgia"?`<button class="btn small ghost" data-act="orcamento" data-id="${c.id}">Orçamento</button>`:""}`:""}`}<button class="btn small ghost" data-act="editar" data-id="${c.id}">Editar</button></div></div>`;
   }).join("")}
   ${blocoHistorico(p)}
   <div class="actions"><button class="btn small" data-act="novo-do-pac" data-pid="${p.id}">+ Nova indicação para este paciente</button><button class="btn small ghost" data-act="editpac" data-pid="${p.id}">Editar paciente</button></div>`);
@@ -3467,8 +2711,6 @@ async function acao(act, el){
   if(act==="lente-ok"){ await salvar(sb.from("casos").update({lente_conferir:false,lente_trechos:{...(c.lente_trechos||{}),conferido_em:new Date().toISOString()}}).eq("id",id),"Lente marcada como conferida ✔"); return folhaPaciente(c.paciente_id); }
   if(act==="editpac") return folhaPacEdit(el.dataset.pid);
   if(act==="menu") return folhaMenu(c);
-  if(act==="reativar") return salvar(sb.from("casos").update({etapa_desde:iso(hoje())}).eq("id",id),"Reativado ✔ · voltou para o quadro");
-  if(act==="mover-ind"||act==="mover-exe") return moverPara(c, el.dataset.to);
   if(act==="pos-contato") return salvaPos(achaProc(el.dataset.key),{contato_em:iso(hoje())});
   if(act==="pos-whats") return folhaWhats(el.dataset.key);
   if(act==="modelos") return folhaModelos();
@@ -3484,8 +2726,6 @@ async function acao(act, el){
   if(act==="rep-excluir"){ if(confirmar("Excluir este relatório de repasse e todos os itens?")){ S.repSel=null; await salvar(sb.from("repasses").delete().eq("id",el.dataset.rid),"Relatório excluído"); } return; }
   if(act==="rep-check"){ const i=S.repItens.find(x=>x.id===el.dataset.iid); return marcaConferido([el.dataset.iid], !(i&&i.conferido)); }
   if(act==="rep-check-todos"){ const ids=[...document.querySelectorAll("[data-rck]")].map(x=>x.dataset.rck); return marcaConferido(ids,true); }
-  if(act==="cobrei") return salvar(sb.from("casos").update({ultimo_contato:iso(hoje())}).eq("id",id),"Cobrança registrada ✔ · sai da lista por 7 dias");
-  if(act==="avisei") return salvar(sb.from("casos").update({ultimo_contato:iso(hoje())}).eq("id",id),"Marcado: paciente avisado ✔");
   if(act==="reg-hist"){ const v=el.dataset.data;
     if(c.tipo==="cirurgia") return salvar(sb.from("casos").update({etapa:"realizado",data_realizado:v,etapa_desde:v,interesse:"fechado",fechado_em:c.fechado_em||v}).eq("id",c.id),`Cirurgia de ${br(v)} registrada ✔`).then(()=>{ if(document.querySelector(".sheet")) folhaPaciente(c.paciente_id); });
     const st=statusTrat(c); const pend=st.doCiclo.find(s=>!s.data_realizada);
@@ -3513,23 +2753,12 @@ async function acao(act, el){
     const st=statusTrat(c);
     return folhaData("Iniciar novo ciclo (3 aplicações)","Data prevista da 1ª aplicação", proxDiaAtende(iso(addDias(st.ultima?parse(st.ultima):hoje(), c.intervalo_dias||VENCE_DIAS)),c.local), v=>salvar(sb.from("sessoes").insert({caso_id:c.id,ciclo:st.ciclo+1,numero:1,data_prevista:v}),"Novo ciclo criado ✔"), c.local);
   }
-  if(act==="ex-whats"){ const P=pacientesExames().find(x=>x.k===el.dataset.k); if(P) folhaExWhats(P); return; }
-  if(act==="ex-marca"){ const P=pacientesExames().find(x=>x.k===el.dataset.k); if(!P) return; const stt=el.dataset.st; return marcaExame(P,stt,stt==="adiado"?{adiar_ate:iso(addDias(hoje(),30))}:null); }
   if(act==="ex-msg") return folhaExMsg();
-  if(act==="ex-na"){ const P=pacientesExames().find(x=>x.k===el.dataset.k); if(!P) return; const c=el.dataset.c; const v=[...new Set([...exCond(P.k).filter(x=>x!==c),"nao:"+c])];
-    const r=await sb.from("paciente_condicoes").upsert({paciente:P.k,nome:P.nome,condicoes:v,atualizado_em:new Date().toISOString(),por:S.user?.email||null});
-    if(r.error){ let o={}; try{ o=JSON.parse(localStorage.getItem("exConds")||"{}"); }catch(e){} o[P.k]=v; try{ localStorage.setItem("exConds",JSON.stringify(o)); }catch(e){} } else await carregaExLemb();
-    S._exC=S._exT=null; render(); toast("Marcado: não se aplica · o paciente foi reclassificado"); return; }
-  if(act==="ex-pseudo"){ const P=pacientesExames().find(x=>x.k===el.dataset.k); if(!P) return; const v=[...new Set([...exCond(P.k).filter(x=>x!=="catarata"),"pseudo"])];
+  if(act==="ex-pseudo"){ const P=pacientesExames(true).find(x=>x.k===el.dataset.k); if(!P) return; const v=[...new Set([...exCond(P.k).filter(x=>x!=="catarata"),"pseudo"])];
     const r=await sb.from("paciente_condicoes").upsert({paciente:P.k,nome:P.nome,condicoes:v,atualizado_em:new Date().toISOString(),por:S.user?.email||null});
     if(r.error){ let o={}; try{ o=JSON.parse(localStorage.getItem("exConds")||"{}"); }catch(e){} o[P.k]=v; try{ localStorage.setItem("exConds",JSON.stringify(o)); }catch(e){} } else await carregaExLemb();
     S._exC=S._exT=null; render(); toast("Marcado: já operou catarata · foi para Pós-catarata"); return; }
-  if(act==="ex-sexo"){ const P=pacientesExames().find(x=>x.k===el.dataset.k); if(!P) return; const novo=sexoDe(P)==="f"?"sexo_m":"sexo_f"; const v=[...exCond(P.k).filter(x=>!/^sexo_/.test(x)),novo];
-    const r=await sb.from("paciente_condicoes").upsert({paciente:P.k,nome:P.nome,condicoes:v,atualizado_em:new Date().toISOString(),por:S.user?.email||null});
-    if(r.error){ let o={}; try{ o=JSON.parse(localStorage.getItem("exConds")||"{}"); }catch(e){} o[P.k]=v; try{ localStorage.setItem("exConds",JSON.stringify(o)); }catch(e){} } else await carregaExLemb();
-    S._exC=S._exT=null; render(); toast(novo==="sexo_f"?"Tratamento: Sra.":"Tratamento: Sr."); return; }
-  if(act==="ex-import") return folhaExImport();
-  if(act==="ex-cond"){ const P=pacientesExames().find(x=>x.k===el.dataset.k); if(P) folhaExCond(P); return; }
+  if(act==="ex-cond"){ const P=pacientesExames(true).find(x=>x.k===el.dataset.k); if(P) folhaExCond(P); return; }
   if(act==="pos-confirmar"){ const x=achaProc(el.dataset.key); const row={confirmado_em:iso(hoje()),atualizado_por:S.user?.email||null};
     return x.pos ? salvar(sb.from("pos_contatos").update(row).eq("id",x.pos.id),"Confirmado ✔ · liberado para contato") : salvar(sb.from("pos_contatos").insert({caso_id:x.c.id,sessao_id:x.ses?x.ses.id:null,data_procedimento:x.data,...row}),"Confirmado ✔ · liberado para contato"); }
   if(act==="ag-nao") return folhaNaoRealizado(c, el.dataset.sid||null, el.dataset.data);
@@ -3575,7 +2804,7 @@ document.addEventListener("click", e=>{
   if(t.dataset.fpag!==undefined){ S.fPag=t.dataset.fpag; render(); return; }
   if(t.dataset.finj!==undefined){ S.fInj = S.fInj===t.dataset.finj ? null : t.dataset.finj; render(); return; }
   if(t.dataset.fpos!==undefined){ S.fPos=t.dataset.fpos; render(); return; }
-  if(t.dataset.tab||t.dataset.goto){ S.tab=t.dataset.tab||t.dataset.goto; if(t.dataset.f) aplicaFiltroInd(t.dataset.f); if(S.tab==="ind") S.tab=tabDoFiltro(); fechar(); render(); window.scrollTo(0,0); return; }
+  if(t.dataset.tab||t.dataset.goto){ S.tab=t.dataset.tab||t.dataset.goto; if(t.dataset.f) aplicaFiltroInd(t.dataset.f); fechar(); render(); window.scrollTo(0,0); return; }
   if(t.dataset.act){ acao(t.dataset.act,t); return; }
   if(t.dataset.pac){ folhaPaciente(t.dataset.pac); return; }
   if(t.dataset.ft!==undefined){ S.fTrat=t.dataset.ft; render(); return; }
@@ -3677,6 +2906,6 @@ sb.auth.onAuthStateChange((ev, session)=>{ if(ev==="PASSWORD_RECOVERY"){ modoSen
 window.addEventListener("DOMContentLoaded",()=>sb.auth.getSession().then(({data})=>entrar(data.session)));
 
 </script>
-<script src="/controle/novo.js?v=6"></script>
+<script src="/controle/novo.js?v=7"></script>
 </body>
 </html>

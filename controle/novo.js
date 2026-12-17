@@ -65,19 +65,19 @@ function nvIdx(){
   const a=S.atend||[], h=hojeISO(); if(_nvI&&_nvI.a===a&&_nvI.p===S.pacientes&&_nvI.h===h) return _nvI.m;
   const m=new Map();
   a.forEach(x=>{ const k=chaveNome(x.paciente); if(!k) return; let P=m.get(k);
-    if(!P){ P={k,nome:x.paciente,tel:null,nasc:null,pid:null,vis:[],fut:[],falt:[]}; m.set(k,P); }
+    if(!P){ P={k,nome:x.paciente,tel:null,nasc:null,pid:null,vis:[],fut:[],falt:[],pen:[]}; m.set(k,P); }
     if(String(x.paciente).length>P.nome.length) P.nome=x.paciente; if(x.telefone) P.tel=P.tel||x.telefone; if(x.nascimento) P.nasc=P.nasc||x.nascimento; if(x.paciente_id) P.pid=x.paciente_id;
-    const st=x.status||""; if(st==="FINISHED"){ if(x.data<=h) P.vis.push(x); } else if(NV_FORA.test(st)){ if(x.data<=h) P.falt.push(x); } else if(x.data>=h) P.fut.push(x); });
+    const st=x.status||""; if(st==="FINISHED"){ if(x.data<=h) P.vis.push(x); } else if(NV_FORA.test(st)){ if(x.data<=h) P.falt.push(x); } else if(x.data>=h) P.fut.push(x); else P.pen.push(x); });
   const cad=new Map(); S.pacientes.forEach(p=>{ const k=chaveNome(p.nome); if(k&&!cad.has(k)) cad.set(k,p); });
   const ord=(x,y)=>x.data.localeCompare(y.data);
   m.forEach(P=>{ P.vis.sort(ord); P.fut.sort(ord); P.falt.sort(ord); P.cad=cad.get(P.k)||null; if(!P.tel&&P.cad) P.tel=P.cad.telefone;
     const u=P.vis.at(-1)||P.fut[0]||P.falt.at(-1); P.ult=P.vis.at(-1)?.data||null; P.local=u?.local||""; P.pag=nvPagPlano(u?.plano); P.plano=u?.plano||""; });
-  cad.forEach((p,k)=>{ if(!m.has(k)) m.set(k,{k,nome:p.nome,tel:p.telefone,nasc:null,pid:null,vis:[],fut:[],falt:[],cad:p,ult:null,local:"",pag:"",plano:""}); });
+  cad.forEach((p,k)=>{ if(!m.has(k)) m.set(k,{k,nome:p.nome,tel:p.telefone,nasc:null,pid:null,vis:[],fut:[],falt:[],pen:[],cad:p,ult:null,local:"",pag:"",plano:""}); });
   _nvI={a,p:S.pacientes,h,m}; return m;
 }
 function nvExames(P){ if(P._ex) return P._ex; const a=[...P.vis].reverse().find(x=>nomesExames(x).length); return P._ex=a?{data:a.data,l:[...new Set(P.vis.filter(x=>x.data===a.data).flatMap(nomesExames))]}:{data:null,l:[]}; }
 const nvTxEx=P=>{ const e=nvExames(P); return e.data?`${esc(e.l.slice(0,3).join(", "))}${e.l.length>3?` e mais ${e.l.length-3}`:""}, ${br(e.data)}`:"Nenhum registrado"; };
-const nvDeCaso=c=>nvIdx().get(chaveNome(pacOf(c).nome))||{k:chaveNome(pacOf(c).nome),nome:pacOf(c).nome,tel:pacOf(c).telefone,vis:[],fut:[],falt:[],cad:pacOf(c),pag:"",local:""};
+const nvDeCaso=c=>nvIdx().get(chaveNome(pacOf(c).nome))||{k:chaveNome(pacOf(c).nome),nome:pacOf(c).nome,tel:pacOf(c).telefone,vis:[],fut:[],falt:[],pen:[],cad:pacOf(c),pag:"",local:""};
 const nvNaoEnviar=P=>!!((P.pid&&prefDe(P.pid)?.nao_enviar)||prefDe("n:"+normNome(P.nome))?.nao_enviar);
 
 /* ---------- Próximos procedimentos: agenda dos sistemas + datas marcadas no portal ---------- */
@@ -104,6 +104,30 @@ async function nvMarca(x,status){
   const L=nvLog(); L.unshift(row); try{ localStorage.setItem("nvMsgs",JSON.stringify(L.slice(0,3000))); }catch(e){} _nvG=null; render(); toast("Registrado neste aparelho ✔");
 }
 
+/* ---------- Aconteceu? ----------
+   Todo procedimento com data passada precisa de resposta: o sistema finalizou (sim), cancelou ou faltou (não), ou a equipe responde aqui. */
+const NV_OC=["cirurgia","injecao"], NV_OCT={cirurgia:"Cirurgia",injecao:"Injeção"};
+function nvOcorr(dias){ const ini=iso(addDias(hoje(),-(dias||45))), out=[], perto=(a,b)=>Math.abs(diff(parse(a),parse(b)))<=3;
+  nvIdx().forEach(P=>{ const tem=(o,t,d)=>o.some(a=>classeItem(a.itens)===t&&perto(a.data,d)); P.pen.forEach(a=>{ const t=classeItem(a.itens); if(!NV_OC.includes(t)||a.data<ini||tem(P.vis,t,a.data)||tem(P.falt,t,a.data)) return; if(out.some(o=>o.k===P.k&&o.tp===t&&o.data===a.data)) return;
+    const c=P.cad?S.casos.find(x=>x.paciente_id===P.cad.id&&x.tipo===t&&!["desistiu","finalizado"].includes(x.etapa))||null:null;
+    if(c&&((t==="cirurgia"&&c.data_realizado&&perto(c.data_realizado,a.data))||(t!=="cirurgia"&&S.sessoes.some(s=>s.caso_id===c.id&&s.data_realizada&&perto(s.data_realizada,a.data))))) return;
+    const sim=nvReg(P.k,"ocorreu_"+t,a.data), nao=nvReg(P.k,"naoocorreu_"+t,a.data), lido=String(a.sincronizado_em||"").slice(0,10)>a.data;
+    out.push({P,k:P.k,nome:P.nome,tel:P.tel,tp:t,data:a.data,ref:a.data,local:a.local||"",pag:(c&&c.pagamento)||nvPagPlano(a.plano),c,txt:c&&c.procedimento?nvProcC(c):nvItem(a.itens),res:sim?"sim":nao?"nao":"conferir",reg:sim||nao,lido,fonte:/^ICOG/.test(a.local||"")?"Amigo":"EyecareBI"}); }); });
+  return out.sort((a,b)=>b.data.localeCompare(a.data)); }
+async function nvDesfaz(x){ if(!x.reg) return; if(S.msgs&&x.reg.id){ const {error}=await sb.from("mensagens").delete().eq("id",x.reg.id); if(error) return toast("Não foi possível desfazer: "+error.message); await nvCarregaLog(); } render(); toast("Desfeito"); }
+// Tudo que já teve resposta: sistema, portal ou equipe
+function nvResult(dias,tipo){ const ini=iso(addDias(hoje(),-dias)), o=[], p=(k,r)=>{ if(tipo&&r.tp!==tipo) return; if(!o.some(y=>y.k===k&&y.tp===r.tp&&y.data===r.data)) o.push({k,...r}); };
+  nvSemFiltro(()=>procsRealizados(dias+1)).forEach(x=>{ const t=tipoDe(x); if(!NV_OC.includes(t)||(x.k==="portal"&&!x.conf)) return; const P=x.k==="portal"?nvDeCaso(x.c):nvIdx().get(chaveNome(x.a.paciente)); if(!P) return; p(P.k,{P,tp:t,data:x.data,local:x.k==="portal"?x.c.local:x.a.local,pag:x.k==="portal"?x.c.pagamento||"":nvPagPlano(x.a.plano),txt:x.k==="portal"?nvProcC(x.c):nvItem(x.a.itens),res:"sim",como:x.k==="pront"||x.pront?"Finalizado no sistema":"Confirmado pela equipe"}); });
+  nvIdx().forEach(P=>P.falt.forEach(a=>{ const t=classeItem(a.itens); if(NV_OC.includes(t)&&a.data>=ini) p(P.k,{P,tp:t,data:a.data,local:a.local,pag:nvPagPlano(a.plano),txt:nvItem(a.itens),res:"nao",como:/CANCEL/.test(a.status)?"Cancelado no sistema":"Faltou, pelo sistema"}); }));
+  nvOcorr(dias).filter(x=>x.reg).forEach(x=>p(x.k,{P:x.P,tp:x.tp,data:x.data,local:x.local,pag:x.pag,txt:x.txt,res:x.res,como:"Respondido pela equipe",oc:x}));
+  return o.sort((a,b)=>b.data.localeCompare(a.data)); }
+
+/* ---------- Quando cada sistema foi lido ---------- */
+function nvLeit(){ const a=S.atend||[]; return [["EyecareBI","OA e OPUS",l=>!/^ICOG/.test(l||"")],["Amigo","ICOG",l=>/^ICOG/.test(l||"")]].map(([sis,cl,f])=>{ let em=null,max=""; a.forEach(x=>{ if(!f(x.local)) return; if(x.sincronizado_em&&(!em||x.sincronizado_em>em)) em=x.sincronizado_em; if(x.data>max) max=x.data; });
+    const r=(S.syncs||[]).find(x=>x.em===em&&x.ate); let u=0; if(em) for(let d=addDias(new Date(em),1);iso(d)<hojeISO();d=addDias(d,1)) if(d.getDay()%6) u++; return {sis,cl,f,em,ate:(r&&r.ate)||max,velho:!em||u>=1}; }); }
+const nvQd=em=>em?new Date(em).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}):"nunca";
+const nvAvisoLeit=()=>nvLeit().filter(x=>x.velho).map(x=>`<p class="nv-av nv-lei"><b>${x.sis} (${x.cl}) não é lido desde ${nvQd(x.em)}.</b> O que foi marcado, desmarcado ou feito depois disso não aparece aqui. Entre no ${x.sis} pelo navegador do app Claude, no Mac, e a leitura volta no próximo dia útil, às 13h44.</p>`).join("");
+
 /* ---------- Grupos para chamar: cada paciente em um só ---------- */
 const NV_G=[["injecao","Injeção e laser","Próxima aplicação, primeira aplicação ou reavaliação pendente","Ligar"],
  ["indicado","Cirurgia ou tratamento indicado, sem data","Indicação da planilha sem data na agenda dos sistemas","Ligar e tirar a dúvida do orçamento ou da guia"],
@@ -127,6 +151,7 @@ function nvGrupos(){
     .forEach(c=>põe("indicado",nvDeCaso(c),{c,local:c.local||nvDeCaso(c).local,pag:c.pagamento||"",why:`${nvProcC(c)} · ${c.data_indicacao?`indicada em ${br(c.data_indicacao)}`:"sem data de indicação"}`,ref:c.data_indicacao}));
   const lim=iso(addDias(hoje(),-100));
   nvIdx().forEach(P=>{ const f=P.falt.at(-1); if(f&&f.data>=lim&&!(P.ult&&P.ult>=f.data)) põe("faltou",P,{local:f.local||P.local,pag:P.pag||nvPagPlano(f.plano),why:`${/CANCEL/.test(f.status)?"Cancelou":"Faltou"} em ${br(f.data)}`,ref:f.data}); });
+  nvOcorr(100).filter(x=>x.res==="nao").forEach(x=>{ if(!(x.P.ult&&x.P.ult>=x.data)) põe("faltou",x.P,{local:x.local,pag:x.pag,why:`${NV_OCT[x.tp]} de ${br(x.data)} não aconteceu`,ref:x.data}); });
   pacientesExames(true).filter(E=>!["marcado","ciclo"].includes(E.sit)&&(E.vence<=fim||E.falta<=0)).sort((a,b)=>a.falta-b.falta).forEach(E=>{ const P=nvIdx().get(E.k);
     const g=EX_LEVE.includes(E.g)?"checkup":E.g==="catarata"?"catarata":"risco";
     põe(g,P,{E,local:E.local,why:`${EX_G[E.g].nome} · ${E.falta<=0?`retorno venceu em ${br(E.vence)}`:`retorno até ${br(E.vence)}`}`,ref:E.base}); });
@@ -140,9 +165,7 @@ function nvVagas(){
   return (l,w)=>{ const d=D[l+"|"+w]; return d?Math.max(1,Math.round(nvMed(Object.values(d).map(s=>s.size)))):0; };
 }
 // Até que dia a agenda de cada sistema foi lida
-function nvLido(){ const s=(S.syncs||[]).filter(x=>(x.origem||"eyecare")==="eyecare"&&x.ate).sort((a,b)=>String(b.em).localeCompare(String(a.em))); if(!s.length) return {em:null,de:()=>""};
-  const d0=String(s[0].em).slice(0,10), u=s.filter(x=>String(x.em).slice(0,10)===d0).map(x=>x.ate).sort();
-  const ult=s.map(x=>x.ate).sort(); return {em:s[0].em,de:l=>/^ICOG/.test(l)?(ult.at(-1)):(u[0])}; }
+function nvLido(){ const L=nvLeit(), p=[...L].sort((a,b)=>String(a.em||"").localeCompare(String(b.em||"")))[0]; return {em:p.em,sis:p.sis,velho:p.velho,de:l=>L.find(x=>x.f(l)).ate||""}; }
 function nvMesDados(){
   const m0=nvMes(), V=nvVagas(), L=nvLido(), h=hojeISO(), M={};
   (S.atend||[]).forEach(a=>{ if(NV_FORA.test(a.status||"")||!a.data.startsWith(iso(m0).slice(0,7))) return; const k=a.data+"|"+a.local; (M[k]=M[k]||new Set()).add(chaveNome(a.paciente)); });
@@ -154,18 +177,16 @@ function nvMesDados(){
 }
 
 /* ---------- Fila do WhatsApp ---------- */
-const NV_TP={aniversario:"Aniversário",pos:"Pós-operatório",posinj:"Pós-injeção e laser",vespera:"Antes do procedimento",proxinj:"Próxima aplicação",faltou:"Remarcar"};
 function nvFila(){
   const out=[], h=hojeISO(), ano=anoAtual();
   aniversariantes(0).filter(x=>!prefDe(x.c.k).nao_enviar&&prefDe(x.c.k).aniv_ano!==ano&&telIntl(x.c.tel)).forEach(x=>out.push({t:"aniversario",k:x.c.k,nome:x.c.nome,tel:x.c.tel,local:x.c.local||"",pag:nvIdx().get(chaveNome(x.c.nome))?.pag||"",why:`Faz ${x.idade} anos hoje`,aniv:x.c.k}));
-  const tem=new Set();
-  nvSemFiltro(()=>procsRealizados(46)).forEach(x=>{
-    if(x.k==="portal"&&!x.conf) return; const tipo=tipoDe(x), P=x.k==="portal"?nvDeCaso(x.c):nvIdx().get(chaveNome(x.a.paciente)); if(!P||nvNaoEnviar(P)) return;
-    const d=desde(x.data), passo=d>=1&&d<=6?"dia1":d>=7&&d<=13?"sem1":d>=30&&d<=40?"mes1":null; if(!passo||(tipo!=="cirurgia"&&passo==="mes1")||(tipo==="laser"&&passo!=="dia1")) return;
-    const ch=P.k+x.data+tipo; if(tem.has(ch)) return; tem.add(ch);
-    const tp=`${tipo}_${passo}`; if((passo==="dia1"&&x.pos?.whatsapp_em)||nvReg(P.k,tp,x.data)) return;
-    const nome=x.k==="portal"?nvProcC(x.c):nvItem(x.a.itens);
-    out.push({t:tipo==="cirurgia"?"pos":"posinj",k:P.k,nome:P.nome,tel:P.tel,local:x.k==="portal"?x.c.local||P.local:x.a.local,pag:x.k==="portal"?x.c.pagamento||P.pag:nvPagPlano(x.a.plano),why:`${nome} · feita em ${br(x.data)}`,tipo:tp,ref:x.data,passo,proc:tipo,pnome:nome,poskey:passo==="dia1"&&x.k==="portal"?`${x.c.id}|${x.ses?x.ses.id:""}`:null}); });
+  // Regra do pós: cirurgia no dia 1, na 1ª semana e no 1º mês; injeção só no dia 1 (até 3 dias, por causa do fim de semana); laser não recebe
+  const tem=new Set(), pos=(P,tipo,data,o)=>{ if(!P||!NV_OC.includes(tipo)||nvNaoEnviar(P)) return; const d=desde(data), passo=tipo==="injecao"?(d>=1&&d<=3?"dia1":null):d>=1&&d<=6?"dia1":d>=7&&d<=13?"sem1":d>=30&&d<=40?"mes1":null; if(!passo) return;
+    const ch=P.k+data+tipo, tp=`${tipo}_${passo}`; if(tem.has(ch)) return; tem.add(ch); if((passo==="dia1"&&o.enviado)||nvReg(P.k,tp,data)) return;
+    out.push({t:tipo==="cirurgia"?"pos":"posinj",k:P.k,nome:P.nome,tel:P.tel,local:o.local||P.local,pag:o.pag||P.pag,why:`${o.nome} · feita em ${br(data)}`,tipo:tp,ref:data,passo,proc:tipo,pnome:o.nome,poskey:passo==="dia1"?o.key||null:null}); };
+  nvSemFiltro(()=>procsRealizados(46)).forEach(x=>{ if(x.k==="portal"&&!x.conf) return; const p=x.k==="portal";
+    pos(p?nvDeCaso(x.c):nvIdx().get(chaveNome(x.a.paciente)),tipoDe(x),x.data,{nome:p?nvProcC(x.c):nvItem(x.a.itens),local:p?x.c.local:x.a.local,pag:p?x.c.pagamento:nvPagPlano(x.a.plano),enviado:x.pos?.whatsapp_em,key:p?`${x.c.id}|${x.ses?x.ses.id:""}`:null}); });
+  nvOcorr(46).filter(x=>x.res==="sim").forEach(x=>pos(x.P,x.tp,x.data,{nome:x.txt,local:x.local,pag:x.pag}));
   let lim=addDias(hoje(),1); while(lim.getDay()===0||lim.getDay()===6) lim=addDias(lim,1); const li=iso(lim);
   nvProx().filter(x=>x.data>h&&x.data<=li&&!nvNaoEnviar(x.P)&&!nvReg(x.k,"vespera_"+x.tipo,x.data)).forEach(x=>out.push({t:"vespera",k:x.k,nome:x.nome,tel:x.tel,local:x.local,pag:x.pag,why:`${x.txt} · marcada para ${br(x.data)}${x.hora?" às "+x.hora:""}`,tipo:"vespera_"+x.tipo,ref:x.data,proc:x.tipo,hora:x.hora}));
   nvGrupos().filter(x=>x.est==="chamar"&&((x.g==="injecao"&&["late","lembrar"].includes(x.st.estado))||(x.g==="faltou"&&desde(x.ref)<=30))).forEach(x=>out.push(Object.assign({},x,{t:x.g==="faltou"?"faltou":"proxinj"})));
@@ -220,7 +241,7 @@ const nvSec=(id,tit,n,corpo,o)=>{ o=o||{}; return `<details class="nv-sec ${o.cl
 // Filtros: uma linha só; abre para escolher
 function nvFiltros(){ const on=!!S.fLocal||!!S.fPag; return `<details class="nv-filtro" data-sec="filtro" ${nvAberta("filtro",false)?"open":""}><summary><i class="nv-ic">${nvI("filtro")}</i><span>${on?`<b>${esc([S.fLocal,S.fPag?nvPagTx[S.fPag]:""].filter(Boolean).join(", "))}</b>`:"Todas as clínicas, convênio e particular"}</span>${on?`<button class="nv-limpa" data-act="limpa-fi">Limpar</button>`:""}<em>Filtrar</em><i class="nv-seta">${nvI("seta")}</i></summary>
   <div><div role="group" aria-label="Clínica"><small>Clínica</small>${nvBt(!S.fLocal,'data-floc=""',"Todas")}${LOCAIS.map(l=>nvBt(S.fLocal===l,`data-floc="${l}"`,l)).join("")}</div><div role="group" aria-label="Pagamento"><small>Pagamento</small>${nvBt(!S.fPag,'data-fpag=""',"Todos")}${nvBt(S.fPag==="convenio",'data-fpag="convenio"',"Convênio")}${nvBt(S.fPag==="particular",'data-fpag="particular"',"Particular")}</div></div></details>`; }
-function nvTopo(ic,t,s,x){ const L=nvLido(), h=L.em?(Date.now()-new Date(L.em))/36e5:999; return `<header class="nv-topo"><i class="nv-ico">${nvI(ic)}</i><div><h1>${t}</h1><p>${s}</p></div>${x||""}<div class="nv-sync ${h>80?"velho":""}"><span>${L.em?`Agenda lida em ${new Date(L.em).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})}`:"Agenda ainda não lida"}</span><button data-act="sync">Atualizar</button></div></header>`; }
+function nvTopo(ic,t,s,x){ const L=nvLeit(), v=L.some(y=>y.velho); return `<header class="nv-topo"><i class="nv-ico">${nvI(ic)}</i><div><h1>${t}</h1><p>${s}</p></div>${x||""}<div class="nv-sync ${v?"velho":""}"><span>${L.map(y=>`${y.sis}: lido em ${nvQd(y.em)}`).join("<br>")}</span><button data-act="sync">Atualizar</button></div></header>`; }
 // Blocos grandes que servem de botão
 const nvBloco=(on,attr,ic,n,t,s,cls)=>`<button class="nv-bl ${cls||""} ${n?"":"zero"}" ${attr} aria-pressed="${!!on}"><i class="nv-ic">${nvI(ic)}</i><b>${nvNum(n)}</b><span>${t}</span>${s?`<small>${s}</small>`:""}</button>`;
 function nvTab(cols,rows,foot){ const al=i=>cols[i][1]?' class="n"':""; const linha=r=>`<tr>${r.map((c,i)=>i===0?`<th scope="row">${c}</th>`:`<td${al(i)}>${c}</td>`).join("")}</tr>`;
@@ -237,6 +258,16 @@ const nvTrilha=P=>`<ol class="nv-tr">${P.map(p=>`<li class="${p.st}"><i>${p.st==
 const nvDuo=(a,b,mx,t)=>`<span class="nv-duo" role="img" aria-label="${t||""} convênio ${a}, particular ${b}">${a?`<i class="cv" style="width:${a/mx*100}%">${a}</i>`:""}${b?`<i class="pt" style="width:${b/mx*100}%">${b}</i>`:""}${a+b?"":"<em>0</em>"}</span>`;
 const NV_LEG=`<div class="nv-leg"><span><i class="cv"></i>Convênio</span><span><i class="pt"></i>Particular</span></div>`;
 
+const nvDiaTx=d=>{ const n=diff(parse(d),hoje()); return (n===0?"Hoje, ":n===1?"Amanhã, ":"")+nvCap(parse(d).toLocaleDateString("pt-BR",{weekday:"long",day:"2-digit",month:"2-digit"})); };
+function nvProximas(tipo){ const L=nvProx().filter(x=>NV_OC.includes(x.tipo)&&(!tipo||x.tipo===tipo)&&nvLoc(x.local)&&nvPag(x.pag)), D=[...new Set(L.map(x=>x.data))], n=t=>L.filter(x=>x.tipo===t).length;
+  const corpo=D.map(d=>`<div class="nv-px"><h3>${nvDiaTx(d)}</h3>${L.filter(x=>x.data===d).map(x=>nvLinha(NV_PIC[x.tipo],`${nvNome(x.P)}<small>${esc(x.txt)}</small>${x.tipo==="cirurgia"?nvLen(x.c):""}`,nvOnde(x.local,x.pag),`<strong class="nv-dt">${x.hora||"Sem horário"}</strong><small>${nvTel(x.tel)}</small>`,`${nvTag(NV_OCT[x.tipo],x.tipo==="cirurgia"?"az":"ok")}${x.fonte==="Portal"?nvTag("Só no portal","at"):""}`)).join("")}</div>`).join("")||`<p class="nv-v">Nenhuma marcada nos sistemas${nvLeit().some(x=>x.velho)?", na última leitura":""}.</p>`;
+  return nvSec("px-"+(tipo||"t"),tipo?`Próximas ${tipo==="cirurgia"?"cirurgias":"injeções"}`:"Próximas cirurgias e injeções",L.length,corpo,{ic:"agenda",sub:tipo?"":`${n("cirurgia")} ${n("cirurgia")===1?"cirurgia":"cirurgias"} e ${n("injecao")} ${n("injecao")===1?"injeção":"injeções"}`}); }
+// Datas passadas sem resposta: portal + sistemas
+function nvPend(tipo){ const A=nvAConfirmar().filter(x=>NV_OC.includes(x.c.tipo)&&(!tipo||x.c.tipo===tipo)&&nvLoc(x.c.local)&&nvPag(x.c.pagamento||"")), B=nvOcorr().filter(x=>x.res==="conferir"&&(!tipo||x.tp===tipo)&&nvLoc(x.local)&&nvPag(x.pag)&&!A.some(a=>nvDeCaso(a.c).k===x.k&&a.c.tipo===x.tp&&Math.abs(diff(parse(a.data),parse(x.data)))<=3));
+  return [...A.map(a=>({data:a.data,h:()=>nvLinhaConf(a)})),...B.map(x=>({data:x.data,h:()=>{ const i=nvGuarda(x); return nvLinha(NV_PIC[x.tp],`${nvNome(x.P)}<small>${esc(x.txt)}</small>`,nvOnde(x.local,x.pag),`<strong class="nv-dt">${br(x.data)}</strong><small>${x.lido?`Não foi finalizada no ${x.fonte}`:`${x.fonte} ainda não foi lido depois desta data`}</small>`,`<button class="nv-b sim" data-nv="oc-sim" data-i="${i}">Aconteceu</button><button class="nv-b" data-nv="oc-nao" data-i="${i}">Não aconteceu</button>`); }}))].sort((a,b)=>b.data.localeCompare(a.data)); }
+const nvAconteceu=tipo=>{ const L=nvPend(tipo); return nvSec("oc-"+(tipo||"t"),"Já passou a data: aconteceu?",L.length,nvLista("oc"+(tipo||"t"),L,x=>x.h(),"Tudo respondido."),{ic:"ok",cls:L.length?"alerta":"",sub:"sem resposta, o pós não sai"}); };
+const nvResultado=tipo=>{ const L=nvResult(30,tipo).filter(x=>nvLoc(x.local)&&nvPag(x.pag)), s=L.filter(x=>x.res==="sim").length; return nvSec("rs-"+(tipo||"t"),"O que aconteceu nos últimos 30 dias",L.length,nvLista("rs"+(tipo||"t"),L,x=>nvLinha(NV_PIC[x.tp],`${nvNome(x.P)}<small>${esc(x.txt)}</small>`,nvOnde(x.local,x.pag),`<strong class="nv-dt">${br(x.data)}</strong><small>${x.como}</small>`,`${nvTag(x.res==="sim"?"Aconteceu":"Não aconteceu",x.res==="sim"?"ok":"ru")}${x.oc?`<button class="nv-b leve" data-nv="oc-desf" data-i="${nvGuarda(x.oc)}">Desfazer</button>`:""}`),"Nada nos últimos 30 dias."),{ic:"dec",aberta:false,sub:`${s} ${s===1?"aconteceu":"aconteceram"}, ${L.length-s} não`}); };
+
 /* ---------- 1. Agenda cheia ---------- */
 function nvPorClinica(D,G){ return LOCAIS.map(l=>{ let cap=0,n=0; D.dias.forEach(d=>{ if(!d.passou) d.sl.forEach(s=>{ if(s.l===l){ cap+=s.cap; n+=s.n; } }); }); const c=G.filter(x=>x.local===l).length, v=Math.max(0,cap-n); return {l,cap,n,v,c,f:v-c}; }); }
 const nvBarra=x=>{ const t=Math.max(x.cap,x.n,1), a=x.n/t*100, b=Math.min(x.c,x.v)/t*100; return `<div class="nv-cl"><b>${x.l}</b><span class="nv-oc" role="img" aria-label="${x.n} marcados, ${Math.min(x.c,x.v)} cobertos por quem podemos chamar, de ${x.cap} vagas"><i class="m" style="width:${a}%"></i><i class="c" style="width:${b}%"></i></span><span class="nv-cn"><strong>${x.n}</strong> de ${x.cap}</span>${x.f<=0?nvTag("Dá para encher","ok"):nvTag("Faltam "+x.f,"ru")}</div>`; };
@@ -246,23 +277,24 @@ function telaAgendaCheia(){
   const sem=[]; let cur=null; D.dias.forEach(d=>{ if(!cur||d.w<=cur.at(-1).w){ cur=[]; sem.push(cur); } cur.push(d); });
   const dia=d=>!d?`<div class="nv-dia fora"></div>`:`<div class="nv-dia ${d.passou?"foi":""} ${d.ds===hojeISO()?"hj":""}"><strong>${d.i}</strong>${d.fer?`<small>Feriado</small>`:d.sl.filter(s=>nvLoc(s.l)).map(s=>{ const p=s.cap?Math.min(1,s.n/s.cap):1, nl=!s.lido&&!s.n; return `<div class="nv-s ${nl?"nl":p>=.8?"ch":p>=.4?"me":"va"}"><b>${s.l}</b><span><i style="width:${nl?0:p*100}%"></i></span><small>${nl?`cabem ${s.cap}`:`${s.n} de ${s.cap||s.n}`}</small></div>`; }).join("")}</div>`;
   const grp=NV_G.map(([g,n,w,hw])=>({g,n,w,hw,q:G.filter(x=>x.g===g&&nvLoc(x.local)&&nvPag(x.pag)).length})), mg=Math.max(1,...grp.map(x=>x.q)), IC={injecao:"inj",indicado:"olho",faltou:"volta",risco:"sino",catarata:"olho",checkup:"agenda"};
-  return nvTopo("agenda",`${nvCap(mes)}: ${nvNum(nT)} de ${nvNum(capT)} vagas`,`Há ${nvNum(G.length)} pacientes para chamar. Veja onde falta gente e por quem começar.`)
+  return nvTopo("agenda",`${nvCap(mes)}: ${nvNum(nT)} de ${nvNum(capT)} vagas`,`Há ${nvNum(G.length)} pacientes para chamar. Veja onde falta gente e por quem começar.`)+nvAvisoLeit()
   +`<div class="nv-linha2">${nvFiltros()}<div class="nv-mes" role="group" aria-label="Mês">${nvBt(S.nvMes==="0",'data-pset="nvMes=0"',nvCap(nvMesNome(hoje())))}${nvBt(S.nvMes!=="0",'data-pset="nvMes=1"',nvCap(nvMesNome(new Date(hoje().getFullYear(),hoje().getMonth()+1,1))))}</div></div>
-  <div class="nv-bls cinco" aria-label="Para resolver hoje">${nvBloco(0,'data-tab="whats" data-pset="nvT=aniversario"',"bolo",an,"Dar parabéns","aniversários hoje","v")}${nvBloco(0,'data-tab="whats" data-pset="nvT="',"whats",pos,"Enviar pós","cirurgia, injeção e laser","v")}${nvBloco(0,'data-tab="cirurgias" data-pset="nvCi=conf"',"ok",nvAConfirmar().length,"Confirmar","se o procedimento aconteceu","a")}${nvBloco(0,'data-tab="injecoes" data-pset="nvEi=late"',"inj",inj,"Injeções vencidas","ligar e marcar","r")}${nvBloco(0,'data-tab="cirurgias" data-pset="nvCi=sem"',"olho",nvSemData().length,"Cirurgias sem data","indicadas na planilha","")}</div>`
+  <div class="nv-bls cinco" aria-label="Para resolver hoje">${nvBloco(0,'data-tab="whats" data-pset="nvT=aniversario"',"bolo",an,"Dar parabéns","aniversários hoje","v")}${nvBloco(0,'data-tab="whats" data-pset="nvT="',"whats",pos,"Enviar pós","cirurgia e injeção","v")}${nvBloco(0,'data-ir="oc-t"',"ok",nvPend().length,"Aconteceu?","cirurgia ou injeção já passou","a")}${nvBloco(0,'data-tab="injecoes" data-pset="nvEi=late"',"inj",inj,"Injeções vencidas","ligar e marcar","r")}${nvBloco(0,'data-tab="cirurgias" data-pset="nvCi=sem"',"olho",nvSemData().length,"Cirurgias sem data","indicadas na planilha","")}</div>`
+  +nvProximas()+nvAconteceu()
   +nvSec("ag-cl","Quanto falta para encher cada clínica","",`<div class="nv-leg"><span><i class="m"></i>Já marcados</span><span><i class="c"></i>Podemos chamar dos grupos</span><span><i class="x"></i>Falta paciente novo</span></div>${[...C].filter(x=>nvLoc(x.l)).sort((a,b)=>b.f-a.f).map(nvBarra).join("")}<p class="nv-nota">Vagas pelo movimento de costume dos últimos 100 dias. Nem todos que chamarmos vão marcar.</p>`,{ic:"dec"})
   +nvSec("ag-gr","Quem chamar primeiro",nvNum(grp.reduce((a,x)=>a+x.q,0)),`<div class="nv-grs">${grp.map(x=>`<button data-tab="chamar" data-pset="nvGr=${x.g}"><i class="nv-ic">${nvI(IC[x.g])}</i><span><b>${x.n}</b><small>${x.hw}</small></span><span class="nv-gb"><i style="width:${x.q/mg*100}%"></i></span><strong>${nvNum(x.q)}</strong></button>`).join("")}</div>`,{ic:"whats"})
   +nvSec("ag-cal","Calendário de "+mes,"",`<div class="nv-tw"><div class="nv-cal"><div class="nv-cab"><span>Segunda</span><span>Terça</span><span>Quarta</span><span>Quinta</span><span>Sexta</span></div>${sem.map(s=>`<div class="nv-sem">${[1,2,3,4,5].map(w=>dia(s.find(d=>d.w===w))).join("")}</div>`).join("")}</div></div><div class="nv-leg"><span><i class="va"></i>Vazia</span><span><i class="me"></i>Pela metade</span><span><i class="ch"></i>Cheia</span><span><i class="nl"></i>Ainda não lida nos sistemas</span></div>`,{ic:"agenda"});
 }
 
 /* ---------- 2. WhatsApp ---------- */
-const NV_TI={aniversario:["bolo","Aniversário"],pos:["olho","Pós-operatório"],posinj:["inj","Pós-injeção e laser"],vespera:["sino","Antes do procedimento"],proxinj:["agenda","Próxima aplicação"],faltou:["volta","Remarcar"]};
+const NV_TI={aniversario:["bolo","Aniversário"],pos:["olho","Pós-operatório"],posinj:["inj","Pós-injeção"],vespera:["sino","Antes do procedimento"],proxinj:["agenda","Próxima aplicação"],faltou:["volta","Remarcar"]};
 function nvAbasW(){ return `<div class="nv-sub" role="group" aria-label="WhatsApp">${nvBt(S.tab!=="chamar",'data-tab="whats"',"Fila de hoje")}${nvBt(S.tab==="chamar",'data-tab="chamar"',"Chamar por grupo")}</div>`; }
 function telaWhats(){
   const F=nvFila().filter(x=>nvLoc(x.local)&&nvPag(x.pag)), t=S.nvT||"", O=Object.keys(NV_TI), q=k=>F.filter(x=>x.t===k);
-  const linha=x=>{ const i=nvGuarda(x), P=nvIdx().get(chaveNome(x.nome))||{nome:x.nome}, ps=x.passo?nvTrilha((x.proc==="cirurgia"?["dia1","sem1","mes1"]:["dia1","sem1"]).map((p,k,A)=>({n:{dia1:"Dia 1",sem1:"1ª semana",mes1:"1º mês"}[p],st:p===x.passo?"agora":k<A.indexOf(x.passo)?(nvReg(x.k,x.proc+"_"+p,x.ref)?"ok":"nada"):"depois",tx:p===x.passo?"enviar":""}))):"";
+  const linha=x=>{ const i=nvGuarda(x), P=nvIdx().get(chaveNome(x.nome))||{nome:x.nome}, ps=x.passo&&x.proc==="cirurgia"?nvTrilha(["dia1","sem1","mes1"].map((p,k,A)=>({n:{dia1:"Dia 1",sem1:"1ª semana",mes1:"1º mês"}[p],st:p===x.passo?"agora":k<A.indexOf(x.passo)?(nvReg(x.k,x.proc+"_"+p,x.ref)?"ok":"nada"):"depois",tx:p===x.passo?"enviar":""}))):"";
     return nvLinha(NV_TI[x.t][0],`${nvNome(P)}<small>${esc(x.why)}</small>`,nvOnde(x.local,x.pag),ps,x.aniv?`<button class="nv-b zap" data-nv="aniv" data-i="${i}">${nvI("bolo")}Dar parabéns</button>`:x.poskey?`<button class="nv-b zap" data-act="pos-whats" data-key="${x.poskey}">${nvI("whats")}Enviar pós</button>`:nvZap(i,telIntl(x.tel)?"Enviar":"Sem telefone"),"",nvVer(x.nome,nvTexto(x))); };
   const vis=O.filter(k=>(!t||t===k)&&(q(k).length||t===k));
-  return nvTopo("whats",F.length?`${F.length} mensagens para hoje`:"Nada para enviar agora","Toque num bloco para ver só aquele tipo. O pós só entra depois do procedimento confirmado.")+nvAvisoTab()+nvAbasW()
+  return nvTopo("whats",F.length?`${F.length} mensagens para hoje`:"Nada para enviar agora","Toque num bloco para ver só aquele tipo. O pós sai para cirurgia (dia 1, 1ª semana e 1º mês) e injeção (dia 1), depois de confirmado que aconteceu.")+nvAvisoTab()+nvAbasW()
   +`<div class="nv-bls seis">${O.map(k=>nvBloco(t===k,`data-pset="nvT=${t===k?"":k}"`,NV_TI[k][0],q(k).length,NV_TI[k][1])).join("")}</div>`+nvFiltros()
   +(vis.map(k=>nvSec("w-"+k,NV_TI[k][1],q(k).length,nvLista("w"+k,q(k),linha,"Ninguém neste tipo hoje."),{ic:NV_TI[k][0]})).join("")||`<p class="nv-v grande">Fila vazia com este filtro.</p>`)
   +`<div class="nv-links"><button class="nv-b" data-act="modelos">Modelos do pós</button><button class="nv-b" data-act="ct-msg" data-tipo="aniversario">Texto do aniversário</button><button class="nv-b" data-tab="cont">Natal e contatos</button></div>`;
@@ -272,7 +304,7 @@ function telaChamar(){
   return nvTopo("whats",`${B.filter(x=>x.est==="chamar").length} pacientes para chamar`,I?`${I[1]}: ${I[2].toLowerCase()}. ${I[3]}.`:"Escolha um grupo. Quem marca consulta sai da lista quando a agenda é lida.")+nvAvisoTab()+nvAbasW()
   +`<div class="nv-bls seis">${NV_G.map(x=>nvBloco(g===x[0],`data-pset="nvGr=${g===x[0]?"":x[0]}"`,IC[x[0]],B.filter(y=>y.g===x[0]&&y.est===e).length,CT[x[0]])).join("")}</div>${nvFiltros()}
   <div class="nv-seg" role="group" aria-label="Situação">${nvBt(e==="chamar",'data-pset="nvEst=chamar"',`Para chamar (${n("chamar")})`)}${nvBt(e==="enviada",'data-pset="nvEst=enviada"',`Enviadas (${n("enviada")})`)}${nvBt(e==="fora",'data-pset="nvEst=fora"',`Adiados (${n("fora")})`)}</div>
-  <section class="nv-corpo">${nvLista("ch",L,x=>{ const i=nvGuarda(x); return nvLinha(IC[x.g],`${nvNome(x.P)}<small>${esc(x.why)}</small>`,nvOnde(x.local,x.pag),`<small>Exames: ${nvTxEx(x.P)}</small>${x.reg?`<small>${x.reg.status==="enviado"?"Enviada":"Registrado"} em ${br(x.reg.em)}</small>`:""}`,`${nvZap(i,e==="enviada"?"Reenviar":"WhatsApp")}${nvLigar(x.tel)}${e==="chamar"?`<button class="nv-b leve" data-nv="adiar" data-i="${i}">Em 30 dias</button><button class="nv-b leve" data-nv="nao" data-i="${i}">Não quer</button>`:""}`,"",nvVer(x.nome,nvTexto(x))); },"Ninguém nesta situação com este filtro.")}</section>`;
+  <section class="nv-corpo">${nvLista("ch",L,x=>{ const i=nvGuarda(x); return nvLinha(IC[x.g],`${nvNome(x.P)}<small>${esc(x.why)}</small>`,nvOnde(x.local,x.pag),`<small>Exames: ${nvTxEx(x.P)}</small>${x.reg?`<small>${x.reg.status==="enviado"?"Enviada":"Registrado"} em ${br(x.reg.em)}</small>`:""}`,`${nvZap(i,e==="enviada"?"Reenviar":"WhatsApp")}${nvLigar(x.tel)}${e==="chamar"?`<button class="nv-b leve" data-nv="adiar" data-i="${i}">Em 30 dias</button><button class="nv-b leve" data-nv="nao" data-i="${i}">Não quer</button>`:""}`,"",nvVer(x.nome,nvTexto(x))+(x.E?`<div class="nv-exa"><button class="nv-b leve" data-act="ex-cond" data-k="${esc(x.E.k)}">Corrigir condições</button>${["catarata","idoso"].includes(x.E.g)?`<button class="nv-b leve" data-act="ex-pseudo" data-k="${esc(x.E.k)}">Já operou catarata</button>`:""}</div>`:"")); },"Ninguém nesta situação com este filtro.")}</section><div class="nv-links"><button class="nv-b" data-act="ex-msg">Textos dos grupos</button></div>`;
 }
 
 /* ---------- 3. Cirurgias ---------- */
@@ -284,20 +316,20 @@ function nvPassos(k,tipo,data,pos,conf){ const D=[["Véspera","vespera_"+tipo,-1
   return D.map(([n,tp,a,b],i)=>{ const de=iso(addDias(parse(data),a)), ate=iso(addDias(parse(data),b)), r=nvReg(k,tp,data), ok=r||(i===1&&pos?.whatsapp_em); return ok?{n,st:"ok",tx:dm(r?r.em:pos.whatsapp_em)}:h<de?{n,st:"depois",tx:dm(de)}:i&&!conf?{n,st:"nada",tx:"confirmar"}:h<=ate?{n,st:"agora",tx:"enviar"}:{n,st:"nada",tx:"sem registro"}; }); }
 const nvLen=c=>c&&ehFaco(c)?(temLente(c)?`<small>Lente: ${esc(txtLente(c))}${c.lente_conferir?" (conferir)":""}</small>`:`<small class="ruim">Falta a lente</small>`):"";
 function telaCirurgias(){
-  const ok=x=>nvLoc(x.local)&&nvPag(x.pag), px=nvProx().filter(x=>x.tipo==="cirurgia"&&ok(x)), sd=nvSemData().filter(c=>nvLoc(c.local)&&nvPag(c.pagamento||"")), cf=nvAConfirmar().filter(x=>nvLoc(x.c.local)&&nvPag(x.c.pagamento||"")), cc=cf.filter(x=>x.c.tipo==="cirurgia");
+  const ok=x=>nvLoc(x.local)&&nvPag(x.pag), px=nvProx().filter(x=>x.tipo==="cirurgia"&&ok(x)), sd=nvSemData().filter(c=>nvLoc(c.local)&&nvPag(c.pagamento||"")), cf=nvPend("cirurgia");
   const ft=nvSemFiltro(()=>procsRealizados(45)).filter(x=>tipoDe(x)==="cirurgia"&&(x.k==="pront"||x.conf)).map(x=>{ const P=x.k==="portal"?nvDeCaso(x.c):nvIdx().get(chaveNome(x.a.paciente)); return {P,k:P.k,data:x.data,local:x.k==="portal"?x.c.local:x.a.local,pag:x.k==="portal"?x.c.pagamento||"":nvPagPlano(x.a.plano),c:x.c,txt:x.k==="portal"?nvProcC(x.c):nvItem(x.a.itens),pos:x.pos}; }).filter(ok).sort((a,b)=>b.data.localeCompare(a.data));
-  const E=[["sem","agenda",sd.length,"Sem data","indicadas na planilha"],["marc","olho",px.length,"Marcadas","nos sistemas"],["conf","ok",cf.length,"Confirmar","aconteceu ou não?"],["pos","whats",ft.length,"Pós-operatório","últimos 45 dias"]];
+  const E=[["sem","agenda",sd.length,"Sem data","indicadas na planilha"],["marc","olho",px.length,"Marcadas","nos sistemas"],["conf","ok",cf.length,"Aconteceu?","a data já passou"],["pos","whats",ft.length,"Pós-operatório","últimos 45 dias"]];
   const e=S.nvCi||(px.length?"marc":ft.length?"pos":"sem");
   const lin=(x,conf)=>nvLinha("olho",`${nvNome(x.P)}<small>${esc(x.txt)}</small>${nvLen(x.c)}`,`<strong class="nv-dt">${br(x.data)}${x.hora?" às "+x.hora:""}</strong>${nvOnde(x.local,x.pag)}`,nvTrilha(nvPassos(x.k,"cirurgia",x.data,x.pos,conf)),"","larga");
   const fx=[["Já fechada, falta marcar",c=>c.etapa==="fechado","Marcar primeiro"],["Até 60 dias",c=>c.etapa!=="fechado"&&c.data_indicacao&&desde(c.data_indicacao)<=60,"Ligar esta semana"],["Mais de 60 dias",c=>c.etapa!=="fechado"&&c.data_indicacao&&desde(c.data_indicacao)>60,"Perguntar se já operou fora"],["Sem data de indicação",c=>c.etapa!=="fechado"&&!c.data_indicacao,"Completar na planilha"]];
   const linS=c=>{ const P=nvDeCaso(c), i=nvGuarda({g:"indicado",tipo:"grupo_indicado",k:P.k,nome:P.nome,tel:P.tel,local:c.local||P.local,c,ref:c.data_indicacao||P.ult||null,why:nvProcC(c)}), r=nvReg(P.k,"grupo_indicado",c.data_indicacao||P.ult||null); return nvLinha("olho",`${nvNome(P)}<small>${esc(nvProcC(c))}${c.data_indicacao?" · indicada em "+br(c.data_indicacao):""}</small>`,nvOnde(c.local,c.pagamento),`${nvLen(c)}<small>Exames: ${nvTxEx(P)}</small>${r?`<small>${r.status==="enviado"?"Mensagem enviada":"Registrado"} em ${br(r.em)}</small>`:""}`,nvZap(i)+nvLigar(P.tel)); };
   const corpo=e==="sem"?fx.map(([t,fn,o],i)=>{ const L=sd.filter(fn).sort((a,b)=>(b.data_indicacao||"").localeCompare(a.data_indicacao||"")); return L.length?nvSec("c-sd"+i,t,L.length,nvLista("sd"+i,L,linS,""),{ic:"agenda",sub:o,aberta:i<2}):""; }).join("")||`<p class="nv-v grande">Nenhuma cirurgia sem data com este filtro.</p>`
     :e==="marc"?nvLista("cm",px,x=>lin(x,false),"Nenhuma cirurgia marcada na agenda lida dos sistemas.")
-    :e==="conf"?(cc.length?nvSec("c-cfc","Cirurgias",cc.length,nvLista("cfc",cc,nvLinhaConf,""),{ic:"olho"}):"")+(cf.length>cc.length?nvSec("c-cfi","Injeções e laser",cf.length-cc.length,nvLista("cfi",cf.filter(x=>x.c.tipo!=="cirurgia"),nvLinhaConf,""),{ic:"inj"}):"")||`<p class="nv-v grande">Tudo confirmado.</p>`
+    :e==="conf"?nvLista("cfc",cf,x=>x.h(),"Tudo respondido.")
     :nvLista("cp",ft,x=>lin(x,true),"Nenhuma cirurgia confirmada nos últimos 45 dias.");
-  return nvTopo("olho",px.length?`${px.length} ${px.length===1?"cirurgia marcada":"cirurgias marcadas"}`:"Nenhuma cirurgia marcada na agenda","O caminho de cada paciente, da indicação ao pós. Toque numa etapa para abrir.")
+  return nvTopo("olho",px.length?`${px.length} ${px.length===1?"cirurgia marcada":"cirurgias marcadas"}`:"Nenhuma cirurgia marcada na agenda","O caminho de cada paciente, da indicação ao pós. Toque numa etapa para abrir.")+nvAvisoLeit()
   +`<div class="nv-cam">${E.map(([k,ic,n,t,s])=>nvBloco(e===k,`data-pset="nvCi=${k}"`,ic,n,t,s)).join("")}</div>${nvFiltros()}<section class="nv-corpo">${corpo}</section>
-  <div class="nv-links">${e==="pos"||e==="marc"?`<button class="nv-b" data-tab="whats" data-pset="nvT=pos">Enviar mensagens</button>`:""}<button class="nv-b" data-tab="cir">Quadro de cirurgias</button></div>`;
+  <div class="nv-links">${e==="pos"||e==="marc"?`<button class="nv-b" data-tab="whats" data-pset="nvT=pos">Enviar mensagens</button>`:""}<button class="nv-b" data-act="rel-agend">Enviar relatório à equipe</button><button class="nv-b" data-act="novo">Nova indicação</button></div>`+nvResultado("cirurgia");
 }
 
 /* ---------- 4. Injeções ---------- */
@@ -310,13 +342,14 @@ function telaInjecoes(){
   const SS=S.sessoes.map(s=>[s,S.casos.find(c=>c.id===s.caso_id)]).filter(([s,c])=>s.data_realizada&&s.data_realizada<=hojeISO()&&c&&c.tipo===tp&&nvLoc(c.local)&&nvPag(c.pagamento||"")), ms=[]; for(let i=5;i>=0;i--){ const d=new Date(hoje().getFullYear(),hoje().getMonth()-i,1), z=SS.filter(([s])=>s.data_realizada.startsWith(iso(d).slice(0,7))); ms.push([nvCap(nvMesNome(d)),z.filter(([,c])=>c.pagamento==="convenio").length,z.filter(([,c])=>c.pagamento==="particular").length]); } const mm=Math.max(1,...ms.map(m=>m[1]+m[2]));
   const bol=x=>`<span class="nv-bol" role="img" aria-label="${x.st.feitas.length} de ${x.st.total} aplicações feitas">${Array.from({length:Math.min(12,Math.max(x.st.total,x.st.feitas.length))},(_,i)=>`<i class="${i<x.st.feitas.length?"f":""}"></i>`).join("")}<em>${x.st.feitas.length} de ${x.st.total}</em></span>`;
   const prox=x=>x.m?nvTag(`${br(x.m.data)}${x.m.hora?" às "+x.m.hora:""}`,"ok"):x.st.agendada?nvTag(br(x.st.agendada.data_prevista),x.e==="late"?"ru":"ok"):["late","lembrar","ok"].includes(x.e)&&x.st.vence?nvTag((x.e==="late"?"Venceu ":"Prevista ")+br(iso(x.st.vence)),x.e==="late"?"ru":"at"):nvTag("Sem data","");
-  return nvTopo("inj",tp==="laser"?`${T.length} tratamentos de laser`:ven?`${ven} ${ven===1?"injeção vencida":"injeções vencidas"}`:"Nenhuma injeção vencida",`${px.length} com data marcada nos sistemas. Toque numa barra para ver os pacientes.`)
+  return nvTopo("inj",tp==="laser"?`${T.length} tratamentos de laser`:ven?`${ven} ${ven===1?"injeção vencida":"injeções vencidas"}`:"Nenhuma injeção vencida",`${px.length} com data marcada nos sistemas. Toque numa barra para ver os pacientes.`)+nvAvisoLeit()
   +`<div class="nv-linha2">${nvFiltros()}<div class="nv-mes" role="group" aria-label="Tipo">${nvBt(tp==="injecao",'data-pset="nvTi=injecao"',"Injeções")}${nvBt(tp==="laser",'data-pset="nvTi=laser"',"Laser")}</div></div>
   <div class="nv-dois"><section class="nv-cx"><h2>Situação dos tratamentos</h2>${NV_LEG}<div class="nv-ests">${ES.map(x=>`<button data-pset="nvEi=${e===x.k?"":x.k}" aria-pressed="${e===x.k}" class="${x.k}"><span><b>${x.t}</b><small>${x.o}</small></span>${nvDuo(x.a,x.b,mx,x.t)}</button>`).join("")}</div>${sp?`<p class="nv-nota">${sp} ${sp===1?"tratamento está":"tratamentos estão"} sem convênio ou particular informado e não ${sp===1?"entra":"entram"} nas barras.</p>`:""}</section>
   <section class="nv-cx"><h2>Próximos agendamentos</h2>${px.length?`<div class="nv-ags">${px.slice(0,12).map(x=>`<div><time><b>${dm(x.data).slice(0,2)}</b>${nvMesNome(parse(x.data),{month:"short"}).replace(".","")}</time><div>${nvNome(x.P)}<small>${esc(x.txt)}${x.hora?" · "+x.hora:""}</small><small>${esc(x.local)} · ${nvPagTx[x.pag||""]}</small></div></div>`).join("")}</div>`:`<p class="nv-v">Nenhum na agenda lida dos sistemas.</p>`}</section></div>`
+  +(tp==="injecao"?nvAconteceu("injecao"):"")
   +nvSec("i-l",e?NV_EI.find(x=>x[0]===e)[1]:"Todos os tratamentos",L.length,nvLista("ti",L,x=>{ const i=nvGuarda({g:"injecao",tipo:"grupo_injecao",k:x.P.k,nome:x.P.nome,tel:x.P.tel,local:x.c.local||x.P.local,c:x.c,st:x.st,ref:x.st.ultima||x.c.data_indicacao||null,why:nvProcC(x.c)}); return nvLinha(NV_PIC[tp],`${nvNome(x.P)}<small>${esc(nvProcC(x.c))}</small>`,nvOnde(x.c.local,x.c.pagamento),`${bol(x)}<small>Exames: ${nvTxEx(x.P)}</small>`,prox(x)+(["marcada","ok"].includes(x.e)?"":nvZap(i))); },"Ninguém nesta situação."),{ic:NV_PIC[tp]})
   +nvSec("i-m","Aplicações feitas por mês","",`${NV_LEG}<div class="nv-mss">${ms.map(([m,a,b])=>`<div><span>${m}</span>${nvDuo(a,b,mm,m)}</div>`).join("")}</div>`,{ic:"dec",aberta:false})
-  +`<div class="nv-links"><button class="nv-b" data-tab="${tp==="laser"?"laser":"trat"}">Quadro de aplicações</button></div>`;
+  +(tp==="injecao"?nvResultado("injecao"):"");
 }
 
 /* ---------- 5. Pacientes ---------- */
@@ -406,6 +439,7 @@ document.addEventListener("click",async e=>{ const t=e.target.closest("[data-pg]
 
 /* ---------- Ligações ---------- */
 document.addEventListener("click",e=>{ const t=e.target.closest("[data-nv]"); if(!t) return; const x=_nvItens[+t.dataset.i]; if(!x) return;
-  if(t.dataset.nv==="aniv") return nvFolhaAniv(x); if(t.dataset.nv==="msg") return nvFolhaMsg(x); if(t.dataset.nv==="adiar") return nvStatus(x,"adiado"); if(t.dataset.nv==="nao"&&confirmar("Tirar este paciente da lista de chamadas?")) return nvStatus(x,"nao_enviar"); });
+  if(t.dataset.nv==="aniv") return nvFolhaAniv(x); if(t.dataset.nv==="oc-sim") return nvMarca({k:x.k,nome:x.nome,tipo:"ocorreu_"+x.tp,ref:x.data},"enviado"); if(t.dataset.nv==="oc-nao") return nvMarca({k:x.k,nome:x.nome,tipo:"naoocorreu_"+x.tp,ref:x.data},"enviado"); if(t.dataset.nv==="oc-desf") return nvDesfaz(x); if(t.dataset.nv==="msg") return nvFolhaMsg(x); if(t.dataset.nv==="adiar") return nvStatus(x,"adiado"); if(t.dataset.nv==="nao"&&confirmar("Tirar este paciente da lista de chamadas?")) return nvStatus(x,"nao_enviar"); });
+document.addEventListener("click",e=>{ const t=e.target.closest("[data-ir]"); if(!t) return; const d=document.querySelector(`[data-sec="${t.dataset.ir}"]`); if(d){ d.open=true; d.scrollIntoView({behavior:"smooth",block:"start"}); } });
 const NV_TELAS={painel:telaAgendaCheia,whats:telaWhats,chamar:telaChamar,cirurgias:telaCirurgias,injecoes:telaInjecoes,pac:telaPacientes,decisoes:telaDecisoes,pagamentos:telaPagamentos};
 function nvDepois(){ document.body.dataset.nv=S.tab==="chamar"?"whats":S.tab; const n=$("#nFila"); if(n){ try{ n.textContent=nvFila().length||""; }catch(e){ console.error(e); } } document.querySelectorAll(".tabs button").forEach(b=>{ if(S.tab==="chamar"&&b.dataset.tab==="whats") b.setAttribute("aria-current","page"); }); }
