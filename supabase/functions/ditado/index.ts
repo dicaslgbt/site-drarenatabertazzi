@@ -4,7 +4,7 @@
 //
 // Segredos necessários (Supabase → Edge Functions → Secrets):
 //   OPENAI_API_KEY     → transcrição do áudio (gpt-4o-transcribe)
-//   ANTHROPIC_API_KEY  → encaixe no modelo (Claude)
+//   ANTHROPIC_API_KEY  → opcional: encaixe no modelo com Claude (sem ela, usa a OpenAI)
 // SUPABASE_URL e SUPABASE_ANON_KEY já existem automaticamente.
 
 import { createClient } from "jsr:@supabase/supabase-js@2";
@@ -160,9 +160,9 @@ async function transcrever(audio: File): Promise<string> {
 }
 
 async function encaixar(ditado: string) {
-  const key = Deno.env.get("ANTHROPIC_API_KEY");
-  if (!key) throw new Error("Falta o segredo ANTHROPIC_API_KEY no Supabase.");
   const modelos = Object.entries(MODELOS).map(([k, v]) => `### MODELO "${k}"\n${v}`).join("\n\n");
+  const key = Deno.env.get("ANTHROPIC_API_KEY");
+  if (!key) return encaixarOpenAI(ditado, modelos);
   const r = await fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
     headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
@@ -179,6 +179,28 @@ async function encaixar(ditado: string) {
   const m = txt.match(/\{[\s\S]*\}/);
   if (!m) throw new Error("A IA não devolveu o formato esperado.");
   return JSON.parse(m[0]);
+}
+
+// Só com a chave da OpenAI (quando não houver ANTHROPIC_API_KEY)
+async function encaixarOpenAI(ditado: string, modelos: string) {
+  const key = Deno.env.get("OPENAI_API_KEY");
+  if (!key) throw new Error("Falta a chave OPENAI_API_KEY no Supabase (Edge Functions → Secrets).");
+  const r = await fetch("https://api.openai.com/v1/chat/completions", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      model: "gpt-4.1",
+      temperature: 0,
+      response_format: { type: "json_object" },
+      messages: [
+        { role: "system", content: `${INSTRUCOES}\n\n${modelos}` },
+        { role: "user", content: `DITADO DA DRA.:\n"""${ditado}"""` },
+      ],
+    }),
+  });
+  if (!r.ok) throw new Error(`Formatação falhou (${r.status}): ${await r.text()}`);
+  const out = await r.json();
+  return JSON.parse(out.choices?.[0]?.message?.content ?? "{}");
 }
 
 Deno.serve(async (req) => {
