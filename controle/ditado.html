@@ -245,9 +245,10 @@ function candidatos(nome){
 
 function candidatosTexto(t){
   const H=norm(t).slice(0,14), lista=[];
-  const sc = nome => { const B=norm(nome); if(B.length<2||!H.includes(B[0])) return 0; return B.filter(w=>H.includes(w)).length/B.length; };
-  for(const a of S.atendimentos){ const s=sc(a.paciente); if(s>=.5) lista.push({ s:s+.3, nome:a.paciente, paciente_id:a.paciente_id, atendimento_id:a.id, local:a.local, plano:a.plano, hoje:true }); }
-  for(const p of S.pacientes){ const s=sc(p.nome); if(s>=.6 && !lista.some(x=>norm(x.nome).join()===norm(p.nome).join())) lista.push({ s, nome:p.nome, paciente_id:p.id }); }
+  // primeiro nome + pelo menos mais um sobrenome falado
+  const sc = nome => { const B=norm(nome); if(B.length<2||!H.includes(B[0])) return 0; const k=B.filter(w=>H.includes(w)).length; return k<2?0:k/B.length+(H.includes(B.at(-1))?.1:0); };
+  for(const a of S.atendimentos){ const s=sc(a.paciente); if(s>=.4) lista.push({ s:s+.3, nome:a.paciente, paciente_id:a.paciente_id, atendimento_id:a.id, local:a.local, plano:a.plano, hoje:true }); }
+  for(const p of S.pacientes){ const s=sc(p.nome); if(s>=.45 && !lista.some(x=>norm(x.nome).join()===norm(p.nome).join())) lista.push({ s, nome:p.nome, paciente_id:p.id }); }
   return lista.sort((x,y)=>y.s-x.s).slice(0,3);
 }
 function mostrarResultado(){
