@@ -198,7 +198,7 @@ $("#bTeste").addEventListener("click", async ()=>{
 function semIA(t){
   const n=t.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
   // o tipo vem no fim do ditado: procura primeiro nas últimas palavras
-  const tipo = s => /pre[ -]?op|avaliacao (para|de) cirurgia/.test(s)?"preop": /pos[ -]?op/.test(s)?"posop": /injec|retina|aplicac/.test(s)?"injecao": /consulta/.test(s)?"consulta": null;
+  const tipo = s => /pre[ -]?op|avaliacao (para|de) cirurgia/.test(s)?"preop": /pos[ -]?op/.test(s)?"posop": /injec|retina|aplicac|intravitre|lucentis|ranibiz|avastin|bevaciz|eylea|aflibercep|vabysmo|faricim/.test(s)?"injecao": /consulta/.test(s)?"consulta": null;
   const modelo = tipo(n.split(/\s+/).slice(-8).join(" ")) || tipo(n) || "consulta";
   const local = /icog.{0,10}porto|porto nacional/.test(n)?"ICOG Porto": /icog/.test(n)?"ICOG Palmas": /opus/.test(n)?"OPUS": /paraiso/.test(n)?"OA Paraíso": /\boa\b|avancada/.test(n)?"OA Palmas": null;
   const m=n.match(/retorno (?:em )?(\d+|um|uma|dois|tres|seis) (dia|semana|mes|meses|ano)/), num={um:1,uma:1,dois:2,tres:3,seis:6};
