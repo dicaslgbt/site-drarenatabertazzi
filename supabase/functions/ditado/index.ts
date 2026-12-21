@@ -114,7 +114,7 @@ __ª APLICAÇÃO DE __
 
 const INSTRUCOES = `Você preenche o prontuário oftalmológico da Dra. Renata Bertazzi a partir de um ditado curto feito por ela depois da consulta.
 
-ESCOLHA DO MODELO: pela primeira palavra/ideia do ditado — "consulta" → consulta; "pré-op"/"pré-operatório"/"avaliação para cirurgia" → preop; "pós-op"/"pós-operatório" → posop; "injeção"/"retina" → injecao. Se não disser, use consulta.
+ESCOLHA DO MODELO: pelo tipo que a Dra. diz, normalmente NO FIM do ditado (ela começa pelo nome do paciente) — "consulta" → consulta; "pré-op"/"pré-operatório"/"avaliação para cirurgia" → preop; "pós-op"/"pós-operatório" → posop; "injeção"/"retina" → injecao. Se não disser, use consulta.
 
 REGRAS DE PREENCHIMENTO (muito importantes):
 1. Comece do texto do modelo escolhido, sem mudar a ordem nem o estilo (MAIÚSCULAS, "* " para seções, "- OD:"/"- OE:").

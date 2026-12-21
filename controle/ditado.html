@@ -33,7 +33,7 @@ header a{margin-left:auto;color:var(--accent);font-size:14px;text-decoration:non
 .dica b{color:var(--ink)}
 /* gravação */
 .rec{display:flex;flex-direction:column;align-items:center;gap:12px;padding:10px 0 4px}
-.btnRec{width:128px;height:128px;border-radius:50%;border:0;background:var(--deep);color:#fff;font:600 16px var(--body);
+.btnRec{width:160px;height:160px;border-radius:50%;border:0;background:var(--deep);color:#fff;font:600 16px var(--body);
   box-shadow:0 8px 24px rgba(22,63,120,.28);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}
 .btnRec svg{width:38px;height:38px}
 .btnRec.on{background:var(--late);animation:pulse 1.4s infinite}
@@ -89,8 +89,8 @@ h2{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--soft
 
   <!-- gravar -->
   <div id="vGravar" class="card hide">
-    <p class="dica">Comece pelo <b>tipo</b> e pelo <b>nome completo</b>, depois só o que for diferente do normal.<br>
-      Ex.: <i>“Consulta, Maria da Silva Souza, ICOG, Servir. PIO 14 e 15. OD catarata nuclear 1+. Refração e retorno em 1 ano.”</i></p>
+    <p class="dica">Comece pelo <b>nome completo</b>, fale só o que for diferente do normal e termine com o <b>tipo</b> (consulta, pré-op, pós-op ou injeção).<br>
+      Ex.: <i>“Maria da Silva Souza, ICOG. PIO 14 e 15. OD catarata nuclear 1+. Refração e retorno em 1 ano. Consulta.”</i></p>
     <div class="rec">
       <button id="bRec" class="btnRec" aria-label="Falar">
         <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2Z"/></svg>
@@ -186,10 +186,10 @@ function ligarMic(){
   $("#estado").textContent="Ouvindo… fale perto do celular.";
 }
 function desligarVisual(){ $("#bRec").classList.remove("on"); $("#bRecTxt").textContent="Falar"; wake?.release?.(); wake=null; }
-function pararMic(){ ouvindo=false; try{ rec?.stop(); }catch(_){} desligarVisual(); $("#estado").textContent="Confira o texto e toque em Pronto."; }
+function pararMic(auto=true){ ouvindo=false; try{ rec?.stop(); }catch(_){} desligarVisual(); $("#estado").textContent="Confira o texto e toque em Pronto."; if(auto) setTimeout(()=>{ if($("#tTeste").value.trim()) $("#bTeste").click(); },700); }
 $("#bRec").addEventListener("click", ()=> ouvindo ? pararMic() : ligarMic());
 $("#bTeste").addEventListener("click", async ()=>{
-  if(ouvindo) pararMic();
+  if(ouvindo) pararMic(false);
   const t=$("#tTeste").value.trim(); if(!t) return toast("Fale ou digite o ditado primeiro");
   await processar(JSON.stringify({ texto:t }), true, t);
 });
@@ -197,7 +197,9 @@ $("#bTeste").addEventListener("click", async ()=>{
 /* Sem IA paga: monta o resultado aqui; o texto entra no modelo na hora de lançar */
 function semIA(t){
   const n=t.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
-  const modelo = /pre[ -]?op|avaliacao (para|de) cirurgia/.test(n)?"preop": /pos[ -]?op/.test(n)?"posop": /injec|retina|aplicac/.test(n)?"injecao":"consulta";
+  // o tipo vem no fim do ditado: procura primeiro nas últimas palavras
+  const tipo = s => /pre[ -]?op|avaliacao (para|de) cirurgia/.test(s)?"preop": /pos[ -]?op/.test(s)?"posop": /injec|retina|aplicac/.test(s)?"injecao": /consulta/.test(s)?"consulta": null;
+  const modelo = tipo(n.split(/\s+/).slice(-8).join(" ")) || tipo(n) || "consulta";
   const local = /icog.{0,10}porto|porto nacional/.test(n)?"ICOG Porto": /icog/.test(n)?"ICOG Palmas": /opus/.test(n)?"OPUS": /paraiso/.test(n)?"OA Paraíso": /\boa\b|avancada/.test(n)?"OA Palmas": null;
   const m=n.match(/retorno (?:em )?(\d+|um|uma|dois|tres|seis) (dia|semana|mes|meses|ano)/), num={um:1,uma:1,dois:2,tres:3,seis:6};
   const q=m?(+m[1]||num[m[1]]):0, retorno_dias = m ? q*({dia:1,semana:7,mes:30,meses:30,ano:365}[m[2]]) : null;

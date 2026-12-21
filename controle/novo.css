@@ -164,3 +164,7 @@ body[data-nv="pagamentos"] .nv-sync{display:none}.nv-pgl .nv-b{justify-content:c
 @media(max-width:700px){#main .panel{grid-template-columns:minmax(0,1fr)}#main .sim,#main .sim>*,#main .panel{min-width:0;max-width:100%}.sim-ks{grid-template-columns:repeat(2,minmax(0,1fr))!important}.sc-head,.segc{flex-wrap:wrap}}
 .menu-p a.menu-link,.menu-p a.menu-link:visited{display:flex;align-items:center;gap:10px;padding:8px 12px;font-size:.88rem;font-weight:500;border-radius:8px;color:var(--ink);text-decoration:none}
 .menu-p a.menu-link:hover{background:#f1f4f9}.menu-p a.menu-link svg{width:17px;height:17px;flex:none;fill:#6b7686}
+/* Botão fixo de ditado, em todas as telas */
+.fab-dit{position:fixed;right:16px;bottom:calc(96px + env(safe-area-inset-bottom));z-index:12;display:flex;align-items:center;gap:8px;background:#163f78;color:#fff!important;-webkit-text-fill-color:#fff;text-decoration:none;font-weight:700;font-size:1rem;padding:14px 20px 14px 16px;border-radius:999px;box-shadow:0 10px 26px rgba(22,63,120,.35)}
+.fab-dit svg{width:24px;height:24px}
+@media(min-width:900px){.fab-dit{bottom:24px}}
