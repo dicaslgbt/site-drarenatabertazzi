@@ -74,6 +74,10 @@ h2{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--soft
 .hItem>summary::-webkit-details-marker{display:none}.hItem>summary span{color:var(--soft);text-align:right}
 .hTxt{white-space:pre-wrap;font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;background:#f3f1ec;border-radius:10px;padding:12px;margin:10px 0 0;text-transform:uppercase}
 #hBusca{width:100%;border:1px solid var(--line);border-radius:12px;padding:11px 12px;font:16px var(--body)}
+.fotoBtn{display:block;text-align:center;margin-top:10px}
+.fotos{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.fotos:empty{display:none}
+.ft{position:relative;width:84px;height:84px;border-radius:10px;overflow:hidden;background:#eef1f6;display:block}.ft img{width:100%;height:100%;object-fit:cover}
+.ft button{position:absolute;top:3px;right:3px;width:24px;height:24px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:16px;line-height:1}
 #toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 18px;border-radius:12px;font-size:14px;opacity:0;transition:.25s;pointer-events:none;max-width:90vw}
 #toast.on{opacity:1}
 </style>
@@ -104,6 +108,9 @@ h2{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--soft
       <div id="estado" class="estado">Toque, fale e toque de novo para terminar</div>
     </div>
     <textarea id="tTeste" placeholder="O que a Dra. falar aparece aqui. Também dá para digitar ou corrigir."></textarea>
+    <label class="btn fotoBtn" for="fFoto">📷 Foto do exame</label>
+    <input id="fFoto" type="file" accept="image/*" capture="environment" multiple hidden>
+    <div id="fotos" class="fotos"></div>
     <div class="acoes"><button id="bTeste" class="btn prim full">Pronto, conferir</button></div>
   </div>
 
@@ -305,6 +312,21 @@ $("#bCopiar").addEventListener("click", async ()=>{
   try{ await navigator.clipboard.writeText(t); toast("Copiado ✔"); }
   catch(_){ $("#tFinal").select(); document.execCommand("copy"); toast("Copiado ✔"); }
 });
+/* ===== Fotos de exames (guardadas no portal, pasta privada) ===== */
+S.fotos = [];
+function reduz(file){ return new Promise(res=>{ const img=new Image(), u=URL.createObjectURL(file);
+  img.onload=()=>{ const k=Math.min(1,2000/Math.max(img.width,img.height)), c=document.createElement("canvas"); c.width=Math.round(img.width*k); c.height=Math.round(img.height*k);
+    c.getContext("2d").drawImage(img,0,0,c.width,c.height); URL.revokeObjectURL(u); c.toBlob(b=>res(b||file),"image/jpeg",.85); };
+  img.onerror=()=>{ URL.revokeObjectURL(u); res(file); }; img.src=u; }); }
+function desenharFotos(){ $("#fotos").innerHTML = S.fotos.map((f,i)=>`<div class="ft"><img src="${f.url}" alt=""><button data-i="${i}" aria-label="Tirar foto">×</button></div>`).join(""); }
+$("#fFoto").addEventListener("change", async e=>{ for(const f of e.target.files){ const b=await reduz(f); S.fotos.push({ blob:b, url:URL.createObjectURL(b) }); } e.target.value=""; desenharFotos(); toast(`${S.fotos.length} foto(s) junto com o ditado`); });
+$("#fotos").addEventListener("click", e=>{ const b=e.target.closest("button[data-i]"); if(!b) return; S.fotos.splice(+b.dataset.i,1); desenharFotos(); });
+async function subirFotos(){ const out=[], dia=hoje();
+  for(const [i,f] of S.fotos.entries()){ const p=`${dia}/${crypto.randomUUID()}-${i+1}.jpg`;
+    const { error } = await sb.storage.from("ditados").upload(p, f.blob, { contentType: f.blob.type||"image/jpeg" });
+    if(error) throw new Error("Foto não subiu: "+error.message); out.push(p); }
+  return out; }
+
 $("#bSalvar").addEventListener("click", async ()=>{
   const r=S.res, c=S.escolha, t=$("#tFinal").value.toUpperCase();
   const local = c?.local || r.local || "";
@@ -321,13 +343,15 @@ $("#bSalvar").addEventListener("click", async ()=>{
     proxima_injecao_em: r.proxima_injecao_dias ? addDias(r.proxima_injecao_dias) : null,
   };
   $("#bSalvar").disabled=true;
+  try{ row.fotos = await subirFotos(); }catch(e){ $("#bSalvar").disabled=false; return toast(e.message); }
+  if(row.fotos.length) row.texto_final += `\n\nEXAMES ANEXADOS NO PORTAL (${row.fotos.length} ${row.fotos.length>1?"FOTOS":"FOTO"})`;
   const { error } = await sb.from("ditados").insert(row);
   $("#bSalvar").disabled=false;
   if(error) return toast(error.message.includes("ditados") ? "Falta criar a tabela de ditados no Supabase" : error.message);
   toast(`Na fila do ${destino==="amigo"?"Amigo":"Eyecare"} ✔ · lançado no fim do período`); carregarHist(); $("#bNovo").click();
 });
 $("#bNovo").addEventListener("click", ()=>{
-  S.res=null; S.escolha=null; show("#vResultado",false); $("#tTeste").value="";
+  S.res=null; S.escolha=null; show("#vResultado",false); $("#tTeste").value=""; S.fotos=[]; desenharFotos();
   $("#estado").textContent="Modelos: consulta · pré-op · pós-op · injeção"; window.scrollTo({ top:0, behavior:"smooth" });
 });
 
@@ -338,7 +362,7 @@ const HF = [["todos","Todos"],["fila","Na fila"],["erro","Não lançados"],["lan
 const grupoH = x => x.lancamento==="lancado" ? "lancado" : x.lancamento==="pendente" ? "fila" : "erro";
 async function carregarHist(){
   const desde = addDias(-45);
-  const { data, error } = await sb.from("ditados").select("id,paciente_nome,modelo,criado_em,local,destino,lancamento,lancado_obs,lancado_em,texto_final,transcricao,formatar").gte("criado_em", desde+"T00:00:00-03:00").order("criado_em",{ascending:false}).limit(300);
+  const { data, error } = await sb.from("ditados").select("id,paciente_nome,modelo,criado_em,local,destino,lancamento,lancado_obs,lancado_em,texto_final,transcricao,formatar,fotos").gte("criado_em", desde+"T00:00:00-03:00").order("criado_em",{ascending:false}).limit(300);
   if(error) return show("#vHist", false);
   H.lista = data||[]; show("#vHist"); desenharHist();
   if(location.hash==="#historico" && !carregarHist.foi){ carregarHist.foi=true; setTimeout(()=>$("#vHist").scrollIntoView({behavior:"smooth"}),200); }
@@ -350,11 +374,17 @@ function desenharHist(){
   $("#hist").innerHTML = L.length ? L.map(x=>`<details class="hItem">
     <summary><b>${esc(x.paciente_nome||"—")}</b><span>${new Date(x.criado_em).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})} · ${esc(x.local||"")} · ${esc(NOMES_MODELO[x.modelo]||x.modelo||"")}<br>${ST_LANC(x)}</span></summary>
     <pre class="hTxt">${esc(x.texto_final||"")}</pre>
+    ${x.fotos?.length?`<div class="fotos" data-fotos="${x.id}">${x.fotos.map(()=>`<div class="ft carregando"></div>`).join("")}</div>`:""}
     ${x.formatar?`<p class="dica">Ainda é a fala como o celular escreveu; o modelo é montado na hora de lançar.</p>`:""}
     ${!x.formatar&&x.transcricao&&x.transcricao!==x.texto_final?`<details><summary>O que foi falado</summary><div class="ouvido">${esc(x.transcricao)}</div></details>`:""}
     <div class="acoes"><button class="btn prim" data-h="copiar" data-id="${x.id}">Copiar texto</button>${x.lancamento!=="lancado"?`<button class="btn" data-h="mao" data-id="${x.id}">Lancei à mão</button>`:`<button class="btn" disabled>${x.lancado_em?"Em "+new Date(x.lancado_em).toLocaleDateString("pt-BR"):"Lançado"}</button>`}</div>
   </details>`).join("") : `<p class="dica" style="margin-top:10px">Nenhum ditado aqui.</p>`;
 }
+// fotos de um ditado: links temporários (1 h), só para quem está logado
+document.addEventListener("toggle", async e=>{ const det=e.target; if(!det.classList?.contains("hItem")||!det.open) return;
+  const box=det.querySelector("[data-fotos]"); if(!box||box.dataset.ok) return; const x=H.lista.find(y=>y.id===box.dataset.fotos);
+  const { data } = await sb.storage.from("ditados").createSignedUrls(x.fotos, 3600); box.dataset.ok=1;
+  box.innerHTML=(data||[]).map(f=>f.signedUrl?`<a class="ft" href="${f.signedUrl}" target="_blank" rel="noopener"><img src="${f.signedUrl}" alt="Foto do exame"></a>`:"").join(""); }, true);
 $("#hBusca").addEventListener("input", e=>{ H.q=e.target.value; desenharHist(); });
 $("#hFiltro").addEventListener("click", e=>{ const b=e.target.closest("[data-f]"); if(!b) return; H.f=b.dataset.f; desenharHist(); });
 $("#hist").addEventListener("click", async e=>{
