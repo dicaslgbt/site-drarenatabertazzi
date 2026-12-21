@@ -45,7 +45,7 @@ header a{margin-left:auto;color:var(--accent);font-size:14px;text-decoration:non
 details summary{cursor:pointer;color:var(--accent);font-weight:600;font-size:14px;margin-top:8px}
 textarea{width:100%;border:1px solid var(--line);border-radius:12px;padding:12px;font:15px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--ink);background:#fff;resize:vertical}
 textarea:focus{outline:2px solid var(--accent);outline-offset:1px}
-#tTeste{font-family:var(--body);min-height:90px;margin-top:10px}
+#tTeste{font-family:var(--body);min-height:140px;margin-top:14px;font-size:16px;text-transform:none}
 #tFinal{min-height:420px;text-transform:uppercase}
 /* resultado */
 h2{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--soft);margin:0 0 10px;font-weight:600}
@@ -92,18 +92,14 @@ h2{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--soft
     <p class="dica">Comece pelo <b>tipo</b> e pelo <b>nome completo</b>, depois só o que for diferente do normal.<br>
       Ex.: <i>“Consulta, Maria da Silva Souza, ICOG, Servir. PIO 14 e 15. OD catarata nuclear 1+. Refração e retorno em 1 ano.”</i></p>
     <div class="rec">
-      <button id="bRec" class="btnRec" aria-label="Gravar">
+      <button id="bRec" class="btnRec" aria-label="Falar">
         <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2Z"/></svg>
-        <span id="bRecTxt">Gravar</span>
+        <span id="bRecTxt">Falar</span>
       </button>
-      <div id="timer" class="timer hide">0:00</div>
-      <div id="estado" class="estado">Modelos: consulta · pré-op · pós-op · injeção</div>
+      <div id="estado" class="estado">Toque, fale e toque de novo para terminar</div>
     </div>
-    <details>
-      <summary>Testar digitando (sem áudio)</summary>
-      <textarea id="tTeste" placeholder="Digite o ditado como a Dra. falaria…"></textarea>
-      <div class="acoes"><button id="bTeste" class="btn prim full">Gerar prontuário</button></div>
-    </details>
+    <textarea id="tTeste" placeholder="O que a Dra. falar aparece aqui. Também dá para digitar ou corrigir."></textarea>
+    <div class="acoes"><button id="bTeste" class="btn prim full">Pronto, conferir</button></div>
   </div>
 
   <!-- resultado -->
@@ -172,48 +168,44 @@ async function carregarBase(){
   S.atendimentos = a.data || [];
 }
 
-/* ===== Gravação ===== */
-let rec=null, chunks=[], t0=0, tick=null, wake=null, stream=null;
-function tipoAudio(){
-  for(const t of ["audio/mp4","audio/webm;codecs=opus","audio/webm","audio/ogg"]) if(window.MediaRecorder && MediaRecorder.isTypeSupported(t)) return t;
-  return "";
-}
-async function iniciarGravacao(){
-  try{ stream = await navigator.mediaDevices.getUserMedia({ audio:{ echoCancellation:true, noiseSuppression:true } }); }
-  catch(e){ $("#estado").textContent="Sem acesso ao microfone. Libere o microfone para este site nas configurações do navegador."; return; }
-  const tipo = tipoAudio();
-  rec = new MediaRecorder(stream, tipo ? { mimeType:tipo } : undefined);
-  chunks=[]; rec.ondataavailable = e => e.data.size && chunks.push(e.data);
-  rec.onstop = enviarAudio;
-  rec.start(1000);
-  try{ wake = await navigator.wakeLock?.request("screen"); }catch(_){}
-  t0=Date.now(); show("#timer"); $("#timer").textContent="0:00";
-  tick=setInterval(()=>{ const s=Math.floor((Date.now()-t0)/1000); $("#timer").textContent=`${Math.floor(s/60)}:${String(s%60).padStart(2,"0")}`; if(s>=600) pararGravacao(); },500);
+/* ===== Fala → texto, no próprio celular (grátis) ===== */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let rec=null, ouvindo=false, base="", wake=null;
+function ligarMic(){
+  if(!SR){ $("#estado").innerHTML="Este navegador não converte fala. Toque no campo abaixo e use o <b>microfone do teclado</b>."; $("#tTeste").focus(); return; }
+  rec = new SR(); rec.lang="pt-BR"; rec.continuous=true; rec.interimResults=true;
+  base = $("#tTeste").value.trim(); if(base) base+=" ";
+  rec.onresult = e => { let fin="", tmp="";
+    for(let i=e.resultIndex;i<e.results.length;i++){ const t=e.results[i][0].transcript; e.results[i].isFinal ? fin+=t+" " : tmp+=t; }
+    if(fin) base += fin; $("#tTeste").value = (base+tmp).replace(/\s+/g," ").trimStart(); };
+  rec.onerror = e => { if(e.error==="not-allowed"||e.error==="service-not-allowed"){ ouvindo=false; desligarVisual(); $("#estado").textContent="Libere o microfone para este site nas configurações do navegador."; } };
+  rec.onend = () => { if(ouvindo){ try{ rec.start(); }catch(_){ } } else desligarVisual(); };
+  ouvindo=true; try{ rec.start(); }catch(_){}
+  navigator.wakeLock?.request("screen").then(w=>wake=w).catch(()=>{});
   $("#bRec").classList.add("on"); $("#bRecTxt").textContent="Parar";
-  $("#estado").textContent="Gravando… deixe a tela ligada e fale perto do celular.";
+  $("#estado").textContent="Ouvindo… fale perto do celular.";
 }
-function pararGravacao(){
-  clearInterval(tick); rec?.state==="recording" && rec.stop();
-  stream?.getTracks().forEach(t=>t.stop()); wake?.release?.(); wake=null;
-  $("#bRec").classList.remove("on"); $("#bRecTxt").textContent="Gravar";
-}
-$("#bRec").addEventListener("click", ()=> rec && rec.state==="recording" ? pararGravacao() : iniciarGravacao());
-
-async function enviarAudio(){
-  const tipo = rec.mimeType || "audio/webm";
-  const ext = tipo.includes("mp4") ? "m4a" : tipo.includes("ogg") ? "ogg" : "webm";
-  const blob = new Blob(chunks, { type:tipo });
-  if(blob.size < 2000){ $("#estado").textContent="Gravação curta demais. Tente de novo."; show("#timer",false); return; }
-  const fd = new FormData(); fd.append("audio", new File([blob], "ditado."+ext, { type:tipo }));
-  await processar(fd);
-}
+function desligarVisual(){ $("#bRec").classList.remove("on"); $("#bRecTxt").textContent="Falar"; wake?.release?.(); wake=null; }
+function pararMic(){ ouvindo=false; try{ rec?.stop(); }catch(_){} desligarVisual(); $("#estado").textContent="Confira o texto e toque em Pronto."; }
+$("#bRec").addEventListener("click", ()=> ouvindo ? pararMic() : ligarMic());
 $("#bTeste").addEventListener("click", async ()=>{
-  const t=$("#tTeste").value.trim(); if(!t) return toast("Digite um ditado para testar");
-  await processar(JSON.stringify({ texto:t }), true);
+  if(ouvindo) pararMic();
+  const t=$("#tTeste").value.trim(); if(!t) return toast("Fale ou digite o ditado primeiro");
+  await processar(JSON.stringify({ texto:t }), true, t);
 });
 
-async function processar(body, ehJson=false){
-  $("#estado").innerHTML='<span class="spin"></span>Transcrevendo e montando o prontuário…';
+/* Sem IA paga: monta o resultado aqui; o texto entra no modelo na hora de lançar */
+function semIA(t){
+  const n=t.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+  const modelo = /pre[ -]?op|avaliacao (para|de) cirurgia/.test(n)?"preop": /pos[ -]?op/.test(n)?"posop": /injec|retina|aplicac/.test(n)?"injecao":"consulta";
+  const local = /icog.{0,10}porto|porto nacional/.test(n)?"ICOG Porto": /icog/.test(n)?"ICOG Palmas": /opus/.test(n)?"OPUS": /paraiso/.test(n)?"OA Paraíso": /\boa\b|avancada/.test(n)?"OA Palmas": null;
+  const m=n.match(/retorno (?:em )?(\d+|um|uma|dois|tres|seis) (dia|semana|mes|meses|ano)/), num={um:1,uma:1,dois:2,tres:3,seis:6};
+  const q=m?(+m[1]||num[m[1]]):0, retorno_dias = m ? q*({dia:1,semana:7,mes:30,meses:30,ano:365}[m[2]]) : null;
+  return { semIA:true, modelo, local, paciente_nome:null, transcricao:t, texto:t, pendentes:[], retorno_dias };
+}
+
+async function processar(body, ehJson=false, bruto=""){
+  $("#estado").innerHTML='<span class="spin"></span>Montando…';
   $("#bRec").disabled=true; $("#bTeste").disabled=true;
   try{
     const { data } = await sb.auth.getSession();
@@ -225,9 +217,10 @@ async function processar(body, ehJson=false){
     S.res = out; mostrarResultado();
     $("#estado").textContent="Pronto. Confira abaixo.";
   }catch(e){
-    $("#estado").innerHTML='<span style="color:var(--late)">'+esc(e.message)+'</span>';
+    if(bruto){ S.res = semIA(bruto); mostrarResultado(); $("#estado").textContent="Pronto. Confira abaixo."; }
+    else $("#estado").innerHTML='<span style="color:var(--late)">'+esc(e.message)+'</span>';
   }finally{
-    $("#bRec").disabled=false; $("#bTeste").disabled=false; show("#timer",false);
+    $("#bRec").disabled=false; $("#bTeste").disabled=false;
   }
 }
 
@@ -248,6 +241,13 @@ function candidatos(nome){
   return lista.sort((x,y)=>y.s-x.s).slice(0,3);
 }
 
+function candidatosTexto(t){
+  const H=norm(t).slice(0,14), lista=[];
+  const sc = nome => { const B=norm(nome); if(B.length<2||!H.includes(B[0])) return 0; return B.filter(w=>H.includes(w)).length/B.length; };
+  for(const a of S.atendimentos){ const s=sc(a.paciente); if(s>=.5) lista.push({ s:s+.3, nome:a.paciente, paciente_id:a.paciente_id, atendimento_id:a.id, local:a.local, plano:a.plano, hoje:true }); }
+  for(const p of S.pacientes){ const s=sc(p.nome); if(s>=.6 && !lista.some(x=>norm(x.nome).join()===norm(p.nome).join())) lista.push({ s, nome:p.nome, paciente_id:p.id }); }
+  return lista.sort((x,y)=>y.s-x.s).slice(0,3);
+}
 function mostrarResultado(){
   const r=S.res;
   show("#vResultado");
@@ -255,10 +255,10 @@ function mostrarResultado(){
   $("#tFinal").value = r.texto || "";
   $("#ouvido").textContent = r.transcricao || "";
 
-  const cands = candidatos(r.paciente_nome);
+  const cands = r.semIA ? candidatosTexto(r.transcricao) : candidatos(r.paciente_nome);
   S.escolha = cands[0] || null;
   const chips = cands.map((c,i)=>`<button class="chip${i===0?" sel":""}" data-i="${i}">${esc(c.nome)} <small>${c.hoje?"· na agenda de hoje":""}</small></button>`);
-  chips.push(`<button class="chip${cands.length?"":" sel"}" data-i="-1">${cands.length?"Nenhum destes":"Não encontrado"} <small>· ${esc(r.paciente_nome||"sem nome no ditado")}</small></button>`);
+  chips.push(`<button class="chip${cands.length?"":" sel"}" data-i="-1">${cands.length?"Nenhum destes":"Não encontrado"} <small>· ${esc(r.paciente_nome||(r.semIA?"diga o nome completo no começo":"sem nome no ditado"))}</small></button>`);
   $("#pacChips").innerHTML = chips.join("");
   $("#pacChips").onclick = e => { const b=e.target.closest(".chip"); if(!b) return;
     $("#pacChips").querySelectorAll(".chip").forEach(x=>x.classList.remove("sel")); b.classList.add("sel");
@@ -267,7 +267,8 @@ function mostrarResultado(){
 
   const pend = (r.pendentes||[]).filter(Boolean);
   const falta = ((r.texto||"").match(/___/g)||[]).length;
-  $("#pend").innerHTML = pend.length||falta
+  if(r.semIA) $("#modeloNome").textContent=(NOMES_MODELO[r.modelo]||"")+" · entra no modelo ao lançar";
+  $("#pend").innerHTML = r.semIA ? `<div class="aviso ok">O texto entra no modelo da Dra. na hora de lançar no prontuário.</div>` : pend.length||falta
     ? `<div class="aviso warn">Falta preencher: <b>${esc(pend.join(", ")||falta+" campo(s) com ___")}</b>. Complete no texto acima antes de copiar.</div>`
     : `<div class="aviso ok">Tudo preenchido. Confira e copie.</div>`;
 
@@ -300,8 +301,8 @@ $("#bSalvar").addEventListener("click", async ()=>{
   const destino = /^ICOG/.test(local) ? "amigo" : /^(OA|OPUS)/.test(local) ? "eyecare" : null;
   if(!c && !confirm("Paciente não encontrado no portal. Enviar só com o nome ditado?")) return;
   if(!destino) return toast("Diga o local no ditado (ICOG, OA ou OPUS) para saber em qual prontuário lançar");
-  if(t.includes("___") && !confirm("Ainda tem campo com ___. Enviar mesmo assim?")) return;
-  const row = { destino, lancamento:"pendente",
+  if(!r.semIA && t.includes("___") && !confirm("Ainda tem campo com ___. Enviar mesmo assim?")) return;
+  const row = { destino, lancamento:"pendente", formatar: !!r.semIA,
     paciente_id: c?.paciente_id || null, atendimento_id: c?.atendimento_id || null,
     paciente_nome: c?.nome || r.paciente_nome || null, local: c?.local || r.local || null, convenio: c?.plano || r.convenio || null,
     modelo: r.modelo, transcricao: r.transcricao, texto_final: t,
