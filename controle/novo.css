@@ -168,3 +168,4 @@ body[data-nv="pagamentos"] .nv-sync{display:none}.nv-pgl .nv-b{justify-content:c
 .dit-top{display:inline-flex;align-items:center;gap:6px;background:#163f78;color:#fff!important;-webkit-text-fill-color:#fff;text-decoration:none;font-weight:700;font-size:.9rem;padding:9px 14px 9px 11px;border-radius:999px;white-space:nowrap;flex:none;margin-right:8px;box-shadow:0 4px 12px rgba(22,63,120,.25)}
 .dit-top svg{width:18px;height:18px}
 @media(max-width:420px){.top .nv-logo{min-width:0;flex:1 1 auto;max-width:52vw;height:auto}.dit-top{padding:8px 11px 8px 9px;margin-right:6px}}
+.menu-p a.menu-link svg.ln{fill:none;stroke:#6b7686;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}

@@ -69,6 +69,11 @@ h2{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--soft
 .hist li{padding:10px 0;border-top:1px solid var(--line);font-size:14px;display:flex;justify-content:space-between;gap:10px}
 .hist li:first-child{border-top:0}
 .hist span{color:var(--soft);text-align:right}
+.hItem{border-top:1px solid var(--line);padding:10px 0}.hItem:first-child{border-top:0}
+.hItem>summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;gap:10px;font-size:14px;color:var(--ink);font-weight:400}
+.hItem>summary::-webkit-details-marker{display:none}.hItem>summary span{color:var(--soft);text-align:right}
+.hTxt{white-space:pre-wrap;font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;background:#f3f1ec;border-radius:10px;padding:12px;margin:10px 0 0;text-transform:uppercase}
+#hBusca{width:100%;border:1px solid var(--line);border-radius:12px;padding:11px 12px;font:16px var(--body)}
 #toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 18px;border-radius:12px;font-size:14px;opacity:0;transition:.25s;pointer-events:none;max-width:90vw}
 #toast.on{opacity:1}
 </style>
@@ -124,8 +129,10 @@ h2{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--soft
   </div>
 
   <div id="vHist" class="card hide">
-    <h2>Ditados de hoje e fila</h2>
-    <ul id="hist" class="hist"></ul>
+    <h2 id="historico">Meus ditados</h2>
+    <input id="hBusca" type="search" placeholder="Buscar pelo nome do paciente" autocomplete="off">
+    <div id="hFiltro" class="chips" style="margin:10px 0 4px"></div>
+    <div id="hist"></div>
   </div>
 </div>
 <div id="toast"></div>
@@ -325,14 +332,40 @@ $("#bNovo").addEventListener("click", ()=>{
 });
 
 const ST_LANC = d => { const s=d.destino==="amigo"?"Amigo":d.destino==="eyecare"?"Eyecare":"prontuário";
-  return d.lancamento==="lancado" ? `<b style="color:var(--ok)">Lançado no ${s}</b>` : d.lancamento==="erro" ? `<b style="color:var(--late)">Não lançado: ${esc(d.lancado_obs||"conferir")}</b>` : d.lancamento==="manual" ? "Lançar à mão" : `<b style="color:var(--warn)">Na fila do ${s}</b>`; };
+  return d.lancamento==="lancado" ? `<b style="color:var(--ok)">${d.lancado_obs==="Lançado à mão"?"Lançado à mão":"Lançado no "+s}</b>` : d.lancamento==="erro" ? `<b style="color:var(--late)">Não lançado: ${esc(d.lancado_obs||"conferir")}</b>` : d.lancamento==="manual" ? "Lançar à mão" : `<b style="color:var(--warn)">Na fila do ${s}</b>`; };
+const H = { lista:[], f:"todos", q:"" };
+const HF = [["todos","Todos"],["fila","Na fila"],["erro","Não lançados"],["lancado","Lançados"]];
+const grupoH = x => x.lancamento==="lancado" ? "lancado" : x.lancamento==="pendente" ? "fila" : "erro";
 async function carregarHist(){
-  const { data, error } = await sb.from("ditados").select("paciente_nome,modelo,criado_em,local,destino,lancamento,lancado_obs").or(`criado_em.gte.${hoje()}T00:00:00-03:00,lancamento.neq.lancado`).order("criado_em",{ascending:false}).limit(40);
-  if(error || !data?.length) return show("#vHist", false);
-  show("#vHist");
-  $("#hist").innerHTML = data.map(d=>`<li><b>${esc(d.paciente_nome||"—")}</b><span>${esc(NOMES_MODELO[d.modelo]||d.modelo)} · ${new Date(d.criado_em).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})}<br>${ST_LANC(d)}</span></li>`).join("");
+  const desde = addDias(-45);
+  const { data, error } = await sb.from("ditados").select("id,paciente_nome,modelo,criado_em,local,destino,lancamento,lancado_obs,lancado_em,texto_final,transcricao,formatar").gte("criado_em", desde+"T00:00:00-03:00").order("criado_em",{ascending:false}).limit(300);
+  if(error) return show("#vHist", false);
+  H.lista = data||[]; show("#vHist"); desenharHist();
+  if(location.hash==="#historico" && !carregarHist.foi){ carregarHist.foi=true; setTimeout(()=>$("#vHist").scrollIntoView({behavior:"smooth"}),200); }
 }
-
+function desenharHist(){
+  const n = norm(H.q).join(" ");
+  const L = H.lista.filter(x => (H.f==="todos"||grupoH(x)===H.f) && (!n || norm(x.paciente_nome).join(" ").includes(n)));
+  $("#hFiltro").innerHTML = HF.map(([k,t])=>{ const c = k==="todos"?H.lista.length:H.lista.filter(x=>grupoH(x)===k).length; return `<button class="chip${H.f===k?" sel":""}" data-f="${k}">${t} <small>${c}</small></button>`; }).join("");
+  $("#hist").innerHTML = L.length ? L.map(x=>`<details class="hItem">
+    <summary><b>${esc(x.paciente_nome||"—")}</b><span>${new Date(x.criado_em).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})} · ${esc(x.local||"")} · ${esc(NOMES_MODELO[x.modelo]||x.modelo||"")}<br>${ST_LANC(x)}</span></summary>
+    <pre class="hTxt">${esc(x.texto_final||"")}</pre>
+    ${x.formatar?`<p class="dica">Ainda é a fala como o celular escreveu; o modelo é montado na hora de lançar.</p>`:""}
+    ${!x.formatar&&x.transcricao&&x.transcricao!==x.texto_final?`<details><summary>O que foi falado</summary><div class="ouvido">${esc(x.transcricao)}</div></details>`:""}
+    <div class="acoes"><button class="btn prim" data-h="copiar" data-id="${x.id}">Copiar texto</button>${x.lancamento!=="lancado"?`<button class="btn" data-h="mao" data-id="${x.id}">Lancei à mão</button>`:`<button class="btn" disabled>${x.lancado_em?"Em "+new Date(x.lancado_em).toLocaleDateString("pt-BR"):"Lançado"}</button>`}</div>
+  </details>`).join("") : `<p class="dica" style="margin-top:10px">Nenhum ditado aqui.</p>`;
+}
+$("#hBusca").addEventListener("input", e=>{ H.q=e.target.value; desenharHist(); });
+$("#hFiltro").addEventListener("click", e=>{ const b=e.target.closest("[data-f]"); if(!b) return; H.f=b.dataset.f; desenharHist(); });
+$("#hist").addEventListener("click", async e=>{
+  const b=e.target.closest("[data-h]"); if(!b) return; const x=H.lista.find(y=>y.id===b.dataset.id); if(!x) return;
+  if(b.dataset.h==="copiar"){ try{ await navigator.clipboard.writeText(x.texto_final); toast("Copiado ✔"); }catch(_){ prompt("Copie o texto:", x.texto_final); } return; }
+  if(b.dataset.h==="mao"){
+    if(!confirm("Marcar como lançado à mão? A tarefa não vai lançar este ditado.")) return;
+    const { error } = await sb.from("ditados").update({ lancamento:"lancado", lancado_em:new Date().toISOString(), lancado_obs:"Lançado à mão", formatar:false }).eq("id", x.id);
+    if(error) return toast(error.message); toast("Marcado como lançado ✔"); carregarHist();
+  }
+});
 iniciar();
 </script>
 </body>
